@@ -133,6 +133,7 @@ p{margin:0 0 10px}
 table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums;margin-top:10px}
 td{padding:8px 0;border-bottom:1px solid var(--line);vertical-align:top}
 td:last-child{text-align:right;padding-left:12px;white-space:nowrap}
+tr.ex td{font-size:14px;color:var(--muted);text-align:left!important;white-space:normal!important;padding:4px 0 12px 12px;line-height:1.45}
 tr.sum td{font-weight:700;border-bottom:2px solid var(--ink)}
 tr.head td{font-weight:700;padding-top:18px;border-bottom:0;color:var(--blueink);font-size:14px}
 tr.ind td:first-child{padding-left:12px;color:var(--muted)}
@@ -417,7 +418,16 @@ function resultBody(r) {
   if (!banded.length) t += row('No income tax to pay', m2(0), 'ind');
   banded.forEach(b => t += row(`${mixed ? 'Earnings, ' + b.name.toLowerCase() : b.name}: ${money(b.amount)} × ${pct(b.rate)}`, m2(b.tax), 'ind'));
   r.savLines.concat(r.divLines).forEach(b => t += row(`${b.name}: ${money(b.amount)} × ${pct(b.rate)}`, m2(b.tax), 'ind'));
-  if (r.bandExtension) t += row(`Band widened by ${money(r.bandExtension)} for pension and Gift Aid`, '', 'ind');
+  if (r.bandExtension) {
+    const what = [r.pensionGross ? 'pension payments' : '', r.giftAidGross ? 'Gift Aid' : ''].filter(Boolean).join(' and ');
+    const without = C.calculate(Object.assign(effective(), {pensionNet: 0, giftAid: 0}));
+    const saved = pence(without.incomeTax + (without.hicbc || 0) - r.incomeTax - (r.hicbc || 0));
+    const basicRelief = pence(r.bandExtension * 0.2);
+    let ex = `Your ${what} came to ${money(r.bandExtension)} including the 20% basic rate tax added on top. That 20% (${m2(basicRelief)}) has already been given: ${r.pensionGross && r.giftAidGross ? 'your provider added it to your pension and the charity claimed it' : r.pensionGross ? 'your provider added it to your pension' : 'the charity claimed it from HMRC'}. Anyone who pays higher rate tax gets the rest of the relief by having their basic rate band made ${money(r.bandExtension)} bigger, so more of their income is taxed at 20% instead of 40% or 45%. `;
+    ex += saved > 0.5 ? `For you this saves ${m2(saved)} in tax, which is already included in the figures above.` : `All your taxable income already falls in the basic rate band, so the bigger band doesn't change your tax. The 20% ${r.pensionGross && r.giftAidGross ? 'added to your pension and claimed by the charity' : r.pensionGross ? 'added to your pension' : 'the charity claims'} is the whole benefit.`;
+    if (r.giftAidGross) { const claimed = pence(r.giftAidGross * 0.2); const paid = r.incomeTax; if (paid < claimed) ex += ` Note: the charities will claim ${m2(claimed)} of Gift Aid, but you only pay ${m2(paid)} of income tax. HMRC will ask you to pay the difference.`; }
+    t += row(`Basic rate band widened by ${money(r.bandExtension)} for ${what}`, '', 'ind') + `<tr class="ex"><td colspan="2">${ex}</td></tr>`;
+  }
   t += row('Total income tax', m2(r.incomeTax), 'sum');
   if (r.hicbc) t += row(`High Income Child Benefit Charge: ${r.hicbcPct}% of ${m2(r.cbAmount)}`, m2(r.hicbc), 'sum');
   t += row('National Insurance', '', 'head');
