@@ -684,9 +684,14 @@ document.addEventListener('click', e => {
   if (t.id === 'copyBoxes' && r) return copyText(Object.keys(r.boxes).sort((a, b) => parseFloat(a) - parseFloat(b)).filter(k => r.boxes[k]).map(k => `Box ${k} ${BOXLABEL[k]}: ${money(r.boxes[k])}`).join('\n'), 'Figures copied');
   if (t.id === 'copyDates' && r) return copyText(deadlines(r).map(d => `${dstr(d[0])}: ${d[1]} (${d[2]})`).join('\n'), 'Dates copied');
   if (t.id === 'ics' && r) {
+    const fname = `tax-deadlines-${state.year}.ics`;
+    if (window.claude && window.claude.use) {
+      claude.use('downloads').then(d => d ? d.save({filename: fname, data: icsFile(r)}).then(() => toast('Calendar file saved')) : toast('Download not available here: use Copy dates')).catch(() => toast('Download cancelled or blocked: use Copy dates'));
+      return;
+    }
     try {
       const url = URL.createObjectURL(new Blob([icsFile(r)], {type: 'text/calendar'}));
-      const a = document.createElement('a'); a.href = url; a.download = `tax-deadlines-${state.year}.ics`; document.body.appendChild(a); a.click(); a.remove();
+      const a = document.createElement('a'); a.href = url; a.download = fname; document.body.appendChild(a); a.click(); a.remove();
       setTimeout(() => URL.revokeObjectURL(url), 4000); toast('Calendar file downloaded');
     } catch (er) { toast('Download blocked here: use Copy dates'); }
   }
