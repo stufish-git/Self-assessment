@@ -16,6 +16,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <style>
+.btn.armed{background:var(--ink);color:#fff;border-color:var(--ink)}
 :root{color-scheme:light dark;--bg:light-dark(#f3efe9,#121214);--card:light-dark(#ffffff,#1d1d21);--ink:light-dark(#141210,#f3f2f0);--muted:light-dark(#5f5a55,#a9a6a2);--line:light-dark(#e6e1da,#303036);--soft:light-dark(#f6f3ef,#26262b);
 --brand:#ff5a1f;--onbrand:#170800;--blue:light-dark(#1f1410,#ff7a45);--onblue:light-dark(#ffffff,#170800);--bluesoft:light-dark(#fff0e6,#3a2118);--blueink:light-dark(#b23c00,#ff9a6b);--sun:#ffc21a;--pink:#ffd2b8;--r:18px;--sh:0 1px 2px rgba(40,20,0,.05),0 8px 28px rgba(40,20,0,.08)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
@@ -35,6 +36,7 @@ button,input,select{font:inherit;color:inherit}
 .top{display:flex;align-items:center;gap:10px}
 .logo{width:34px;height:34px;border-radius:10px;background:var(--onbrand);color:var(--brand);display:grid;place-items:center;font-weight:800;flex:none}
 .top b{flex:1 1 0;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.top .clearall{flex:none;font:inherit;font-size:14px;font-weight:700;color:inherit;background:transparent;border:2px solid rgba(23,8,0,.35);border-radius:999px;padding:3px 12px;cursor:pointer;white-space:nowrap}.top .clearall:hover{border-color:currentColor}.top .clearall.armed{background:var(--ink);color:#fff;border-color:var(--ink)}
 .top .count{flex:none;font-size:14px;font-weight:600;white-space:nowrap;background:rgba(23,8,0,.12);padding:4px 10px;border-radius:999px}
 .prog{display:flex;gap:6px;margin-top:16px}
 .prog button{flex:1;border:0;background:none;padding:10px 0;cursor:pointer;display:flex;flex-direction:column;gap:6px;text-align:left;min-height:44px}
@@ -208,7 +210,7 @@ a{color:var(--blueink)}
 <body>
 <header class="band pad" id="band">
  <div class="w">
-  <div class="top"><div class="logo" aria-hidden="true">£</div><b>Self-employed tax calculator</b><span class="count" id="count"></span></div>
+  <div class="top"><div class="logo" aria-hidden="true">£</div><b>Self-employed tax calculator</b><span class="count" id="count"></span><button type="button" class="clearall" id="clearAll" aria-label="Clear all answers">Clear all</button></div>
   <nav class="prog" id="prog" aria-label="Steps"></nav>
   <div id="head"></div>
  </div>
@@ -766,7 +768,15 @@ function go(delta) {
   closeTip(); show(vis[Math.max(0, Math.min(vis.length - 1, pos + delta))], true);
 }
 function restart() {
-  state = Object.assign({}, BLANK, {year: state.year, region: state.region, mtdChecks: state.mtdChecks}); save(); closeTip(); show(0, true); toast('Answers cleared');
+  state = Object.assign({}, BLANK, {mtdChecks: state.mtdChecks}); save(); closeTip(); show(0, true); toast('All answers cleared');
+}
+let clearTimer = null;
+function armClear(btn) {
+  const label = btn.dataset.label || (btn.dataset.label = btn.textContent);
+  const reset = () => { btn.classList.remove('armed'); btn.textContent = label; };
+  if (btn.classList.contains('armed')) { clearTimeout(clearTimer); reset(); return restart(); }
+  btn.classList.add('armed'); btn.textContent = 'Tap again to clear';
+  clearTimer = setTimeout(reset, 4000);
 }
 
 document.addEventListener('input', e => {
@@ -802,7 +812,7 @@ function closeTip() { tip.hidden = true; if (tipBtn) { tipBtn.setAttribute('aria
 document.addEventListener('click', e => {
   const g = e.target.closest('[data-go]');
   if (g) { if (!g.disabled) { closeTip(); show(Number(g.dataset.go), true); } return; }
-  if (e.target.id === 'restart') return restart();
+  if (e.target.id === 'restart' || e.target.id === 'clearAll') return armClear(e.target);
   if (e.target.id === 'copy') return copySummary();
   if (e.target.id === 'openMtd') return showMTD();
   const b = e.target.closest('.tipbtn');
