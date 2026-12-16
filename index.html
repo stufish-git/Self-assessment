@@ -233,7 +233,7 @@ const pct = r => (Math.round(r * 1000) / 10) + '%';
 const BLANK = {year:'2025-26', region:'', spa:'', turnover:'', otherBiz:'', expMethod:'',
   expTotalOnly:'', goods:'', subcon:'', wages:'', travel:'', premisesExp:'', repairs:'', office:'', advertising:'', interest:'', legal:'', equipment:'', other:'', carCA:'',
   hasCar:'', carMiles:'', bikeMiles:'', hasHome:'', home1:'', home2:'', home3:'', hasPrem:'', premCosts:'', premPeople:1, premMonths:'',
-  hasJob:'', employment:'', paye:'', hasCIS:'', cis:'', hasPension:'', pensionNet:'', hasGift:'', giftAid:'', voluntaryC2:'', hasPOA:'', poaMade:'', mtdChecks:{}, step:0};
+  hasJob:'', employment:'', pensionInc:'', paye:'', hasCIS:'', cis:'', hasPension:'', pensionNet:'', hasGift:'', giftAid:'', voluntaryC2:'', hasPOA:'', poaMade:'', mtdChecks:{}, step:0};
 let state;
 try { state = JSON.parse(localStorage.getItem(KEY)); } catch (e) {}
 state = Object.assign({}, BLANK, state || {});
@@ -245,7 +245,7 @@ function effective() {
   const s = Object.assign({}, state);
   const off = (flag, keys) => { if (s[flag] !== 'yes') keys.forEach(k => s[k] = 0); };
   off('hasCar', ['carMiles', 'bikeMiles']); off('hasHome', ['home1', 'home2', 'home3']); off('hasPrem', ['premCosts', 'premMonths']);
-  off('hasJob', ['employment', 'paye']); off('hasCIS', ['cis']); off('hasPension', ['pensionNet']); off('hasGift', ['giftAid']); off('hasPOA', ['poaMade']);
+  off('hasJob', ['employment', 'pensionInc', 'paye']); off('hasCIS', ['cis']); off('hasPension', ['pensionNet']); off('hasGift', ['giftAid']); off('hasPOA', ['poaMade']);
   s.spa = state.spa === 'yes'; s.voluntaryC2 = state.voluntaryC2 === 'yes';
   s.region = state.region || 'ruk';
   if (s.expMethod !== 'allowance' && s.expMethod !== 'total') s.expMethod = 'actual';
@@ -293,7 +293,9 @@ const TIPS = {
  hasPension:['Pension payments','What you paid into a personal or stakeholder pension. Your provider adds basic rate relief, and the gross amount widens your basic rate band, which saves tax if you pay higher rate.'],
  hasGift:['Gift Aid','Donations to charity under Gift Aid widen your basic rate band by the grossed-up amount, which helps higher rate payers.'],
  hasPOA:['Payments on account','If HMRC asked you to pay towards this year in advance (usually in January and July), enter the total you paid. It is taken off what you owe.'],
- voluntaryC2:['Voluntary Class 2','Class 2 is no longer charged. With profit below the Small Profits Threshold you do not get State Pension credits automatically, but you can pay Class 2 voluntarily to fill the year.'],
+ voluntaryC2:['Voluntary Class 2','Class 2 is no longer charged. With profit below the Small Profits Threshold you do not get State Pension credits automatically, but you can pay Class 2 voluntarily to fill the year. You may not need to if the year already counts another way: job pay at or above the Lower Earnings Limit, or National Insurance credits from Child Benefit for a child under 12, Carer\'s Allowance or Universal Credit. Check your National Insurance record on GOV.UK first.'],
+ employment:['Pay from a job','Gross pay from employment, from your P60. It uses up your Personal Allowance first, and if it is at or above the Lower Earnings Limit the year already counts towards your State Pension.'],
+ pensionInc:['Pension income','Private, workplace or State Pension paid to you in the year. It is taxed but does not count towards your National Insurance record.'],
  poa:['Payments on account','HMRC asks for these when your bill (income tax and Class 4, after tax taken at source) is over £1,000, unless at least 80% was already taken at source. Each is half of this year\'s bill, due 31 January and 31 July.']
 };
 const tb = k => `<button type="button" class="tipbtn" data-tip="${k}" aria-label="Tip: ${esc(TIPS[k][0])}" aria-expanded="false">?</button>`;
@@ -307,7 +309,7 @@ const yesNo = (k, question, body, hint) => `<div class="card"><div class="q"><h2
 const tiles = (k, opts) => `<div class="tiles" role="radiogroup">${opts.map(o => `<label class="tile"><input type="radio" name="${k}" value="${o[0]}"${String(state[k]) === String(o[0]) ? ' checked' : ''}><b>${o[1]}</b>${o[2] ? `<span>${o[2]}</span>` : ''}</label>`).join('')}</div>`;
 
 const EXP = [['goods','Stock and materials'],['subcon','Construction subcontractors'],['wages','Staff costs'],['travel','Travel and parking','not vehicle running costs if you claim mileage'],['premisesExp','Rent, rates, power and insurance'],['repairs','Repairs and maintenance'],['office','Phone, internet, software and office'],['advertising','Advertising and marketing'],['interest','Bank charges and loan interest'],['legal','Accountancy and legal fees'],['equipment','Equipment and tools','not cars'],['other','Other allowable expenses'],['carCA','Capital allowances on a car','only if you do not claim mileage for it']];
-const needsC2 = () => C.calculate(effective()).belowSPT;
+const needsC2 = () => C.calculate(effective()).c2Optional;
 const Yr = () => C.YEARS[state.year];
 
 /* ---------- steps: title, lead, art, body ---------- */
@@ -331,14 +333,14 @@ const STEPS = [
    ${yesNo('hasPrem','Do you live at your business premises?', `<div class="grid">${moneyField('premCosts','All premises running costs',{hint:'Including your personal share. Not also under rent and rates.'})}<div class="f"><label for="premPeople">People living there</label><div class="box"><select id="premPeople" data-k="premPeople">${[[1,'1 person'],[2,'2 people'],[3,'3 or more']].map(o => `<option value="${o[0]}"${Number(state.premPeople) === o[0] ? ' selected' : ''}>${o[1]}</option>`).join('')}</select></div></div>${moneyField('premMonths','Months you lived there',{unit:'months'})}</div><div id="premNote"></div>`, 'Such as a guest house, B&B or care home.')}`},
  {name:'Other income', art:'other', title:() => 'Any other income or tax paid?', lead:() => 'This decides which tax bands your profit falls into.',
   valid:() => state.hasJob && state.hasCIS, body:() => `
-   ${yesNo('hasJob','Did you also have a job or a pension?', `<div class="grid">${moneyField('employment','Total pay before tax',{hint:'From your P60'})}${moneyField('paye','Tax taken off',{pence:true,hint:'From your P60'})}</div>`)}
+   ${yesNo('hasJob','Did you also have a job or a pension?', `<div class="grid">${moneyField('employment','Pay from a job, before tax',{hint:'From your P60. Leave blank if none.'})}${moneyField('pensionInc','Pension income, before tax',{hint:'Private, workplace or State Pension'})}${moneyField('paye','Total tax taken off',{pence:true,hint:'From your P60s'})}</div>`)}
    ${yesNo('hasCIS','Did contractors take CIS tax off your payments?', `<div class="grid">${moneyField('cis','Total CIS deducted',{pence:true,hint:'From your CIS statements'})}</div>`)}`},
  {name:'Pension', art:'reliefs', title:() => 'Pensions, donations and payments', lead:() => 'Nearly there. These can lower what you still have to pay.',
   valid:() => state.hasPension && state.hasGift && state.hasPOA && (!needsC2() || state.voluntaryC2), body:() => `
    ${yesNo('hasPension','Did you pay into a personal pension?', `<div class="grid">${moneyField('pensionNet','Amount you paid',{hint:'What left your bank, before the relief your provider adds'})}</div>`)}
    ${yesNo('hasGift','Did you give to charity with Gift Aid?', `<div class="grid">${moneyField('giftAid','Amount you gave')}</div>`)}
    ${yesNo('hasPOA','Have you already made payments on account for this year?', `<div class="grid">${moneyField('poaMade','Total paid so far',{pence:true})}</div>`)}
-   ${needsC2() ? yesNo('voluntaryC2', 'Do you want to pay voluntary Class 2 National Insurance?', '', `Your profit is below ${money(Yr().spt)}, so this year won't count towards your State Pension unless you pay £${Yr().c2week.toFixed(2)} a week (${m2(52 * Yr().c2week)} for the year).`) : ''}`},
+   ${needsC2() ? yesNo('voluntaryC2', 'Do you want to pay voluntary Class 2 National Insurance?', '', `Your profit is below ${money(Yr().spt)}${state.hasJob === 'yes' ? ' and your job pay is below ' + money(52 * Yr().lelWeek) : ''}, so this year may not count towards your State Pension unless you pay £${Yr().c2week.toFixed(2)} a week (${m2(52 * Yr().c2week)} for the year).`) : ''}`},
  {name:'Result', valid:() => true}
 ];
 const LAST = STEPS.length - 1;
@@ -367,7 +369,8 @@ function resultBody(r) {
   const ticks = []; for (let v = 0; v <= max; v += max <= 100000 ? 20000 : 50000) ticks.push(`<span style="left:${v / max * 100}%">${v ? '£' + v / 1000 + 'k' : '£0'}</span>`);
 
   let t = row('Business income', money(r.income)) + row(r.useAllowance ? 'Less trading allowance' : 'Less allowable expenses', money(-r.totalExpenses)) + row(r.loss ? 'Loss from self-employment' : 'Profit from self-employment', money(r.profit), 'sum');
-  if (r.employment) t += row('Pay from employment or pension', money(r.employment));
+  if (r.jobPay) t += row('Pay from employment', money(r.jobPay));
+  if (r.pensionInc) t += row('Pension income', money(r.pensionInc));
   t += row('Total income received', money(r.totalIncome)) + row(r.paReduced ? 'Less Personal Allowance (reduced over £100,000)' : 'Less Personal Allowance', money(-Math.min(r.pa, r.totalIncome))) + row('Total income on which tax is due', money(r.taxable), 'sum');
   t += row(scot ? 'Income tax (Scottish rates)' : 'Income tax', '', 'head');
   const banded = r.bands.filter(b => b.amount);
@@ -397,6 +400,8 @@ function resultBody(r) {
   if (!r.allowanceBetter && r.useAllowance && r.income) notes.push(`Your expenses of ${money(r.actualTotal)} are bigger than the trading allowance. Claiming them would lower your bill.`);
   if (r.loss) notes.push(`You made a loss of ${money(r.loss)}. You may be able to set it against other income or carry it forward; this calculator does not do that.`);
   if (r.mtdLater) notes.push(`Keep an eye on Making Tax Digital: if your self-employment and property income is over £20,000 in 2026 to 2027, you will need to start from 6 April 2028.`);
+  if (r.belowSPT && r.class1Qualifies) notes.push(`Your job pay of ${money(r.jobPay)} is above the Lower Earnings Limit (${money(r.lel)} for the year), so this year should already count towards your State Pension through your job. Voluntary Class 2 isn't needed. If your pay was uneven, or split across jobs, check your National Insurance record on GOV.UK to be sure.`);
+  if (r.c2Optional && state.voluntaryC2 === 'no') notes.push(`You chose not to pay voluntary Class 2. Before deciding for good, check your National Insurance record on GOV.UK: Child Benefit for a child under 12, Carer's Allowance or Universal Credit may already give you credits for this year.`);
   if (r.class2Credited) notes.push(`Your profit is over ${money(Y.spt)}, so this year counts towards your State Pension without paying Class 2.`);
   r.warnings.forEach(w => notes.push(w));
 

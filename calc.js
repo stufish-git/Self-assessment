@@ -10,7 +10,7 @@
       ruk: [[37700, 0.20, 'Basic rate'], [125140, 0.40, 'Higher rate'], [INF, 0.45, 'Additional rate']],
       scot: [[2306, 0.19, 'Starter rate'], [13991, 0.20, 'Basic rate'], [31092, 0.21, 'Intermediate rate'],
              [62430, 0.42, 'Higher rate'], [125140, 0.45, 'Advanced rate'], [INF, 0.48, 'Top rate']],
-      lpl: 12570, upl: 50270, c4main: 0.06, c4add: 0.02, c2week: 3.45, spt: 6725,
+      lpl: 12570, upl: 50270, c4main: 0.06, c4add: 0.02, c2week: 3.45, lelWeek: 123, spt: 6725,
       deadline: '31 January 2026', poa2: '31 July 2026', nextYear: '2025 to 2026'
     },
     '2025-26': {
@@ -19,7 +19,7 @@
       ruk: [[37700, 0.20, 'Basic rate'], [125140, 0.40, 'Higher rate'], [INF, 0.45, 'Additional rate']],
       scot: [[2827, 0.19, 'Starter rate'], [14921, 0.20, 'Basic rate'], [31092, 0.21, 'Intermediate rate'],
              [62430, 0.42, 'Higher rate'], [125140, 0.45, 'Advanced rate'], [INF, 0.48, 'Top rate']],
-      lpl: 12570, upl: 50270, c4main: 0.06, c4add: 0.02, c2week: 3.50, spt: 6845,
+      lpl: 12570, upl: 50270, c4main: 0.06, c4add: 0.02, c2week: 3.50, lelWeek: 125, spt: 6845,
       deadline: '31 January 2027', poa2: '31 July 2027', nextYear: '2026 to 2027'
     },
     '2026-27': {
@@ -28,7 +28,7 @@
       ruk: [[37700, 0.20, 'Basic rate'], [125140, 0.40, 'Higher rate'], [INF, 0.45, 'Additional rate']],
       scot: [[3967, 0.19, 'Starter rate'], [16956, 0.20, 'Basic rate'], [31092, 0.21, 'Intermediate rate'],
              [62430, 0.42, 'Higher rate'], [125140, 0.45, 'Advanced rate'], [INF, 0.48, 'Top rate']],
-      lpl: 12570, upl: 50270, c4main: 0.06, c4add: 0.02, c2week: 3.65, spt: 7105,
+      lpl: 12570, upl: 50270, c4main: 0.06, c4add: 0.02, c2week: 3.65, lelWeek: 129, spt: 7105,
       deadline: '31 January 2028', poa2: '31 July 2028', nextYear: '2027 to 2028'
     }
   };
@@ -92,7 +92,9 @@
     r.taxableProfit = Math.max(0, r.profit);
 
     // Other income and reliefs
-    r.employment = pounds(s.employment);
+    r.jobPay = pounds(s.employment);
+    r.pensionInc = pounds(s.pensionInc);
+    r.employment = r.jobPay + r.pensionInc;
     r.paye = pence(n(s.paye));
     r.cis = pence(n(s.cis));
     r.deducted = pence(r.paye + r.cis);
@@ -135,7 +137,11 @@
     }
     r.class4 = pence(r.c4main + r.c4add);
     r.belowSPT = !r.spa && r.taxableProfit < Y.spt;
-    r.class2 = (r.belowSPT && s.voluntaryC2) ? pence(52 * Y.c2week) : 0;
+    // Job pay at or above the Class 1 Lower Earnings Limit already makes the year count for State Pension
+    r.lel = 52 * Y.lelWeek;
+    r.class1Qualifies = r.jobPay >= r.lel;
+    r.c2Optional = r.belowSPT && !r.class1Qualifies;
+    r.class2 = (r.c2Optional && s.voluntaryC2) ? pence(52 * Y.c2week) : 0;
     r.class2Credited = !r.spa && r.taxableProfit >= Y.spt;
 
     r.taxAndNI = pence(r.incomeTax + r.class4 + r.class2);
