@@ -3,15 +3,33 @@
 <head>
 <meta charset="utf-8">
 <title>Self-employed tax calculator</title>
-<meta name="claude:search" content="A step-by-step UK Self Assessment calculator for sole traders on the cash basis. It walks you through the tax year, business income, expenses, simplified expenses such as mileage, working from home and living at business premises, other income and pension, then shows income tax, Class 2 and Class 4 National Insurance, an HMRC-style calculation, payments on account and due dates. A bright orange header with a small illustration for each step, white cards, cobalt blue choices and pop-up tips beside each question. Also known as a tax return estimator or SA103 calculator.">
+<meta name="claude:search" content="A step-by-step UK Self Assessment calculator for sole traders on the cash basis. It walks you through the tax year, business income, expenses, simplified expenses such as mileage, working from home and living at business premises, other income and pension, then shows income tax, Class 2 and Class 4 National Insurance, an HMRC-style calculation, payments on account and due dates. Opens on a welcome page. A bright orange header with a small illustration for each step, white cards, warm dark choices and pop-up tips beside each question. Also covers savings, dividends, student loans, Child Benefit charge, losses, Making Tax Digital, deadlines and saved years. Also known as a tax return estimator or SA103 calculator.">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#ff5a1f">
+<meta name="mobile-web-app-capable" content="yes">
 <meta name="description" content="Work out Self Assessment income tax and National Insurance for UK self-employed sole traders on the cash basis.">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icon-192.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="SA calculator">
+<link rel="apple-touch-startup-image" href="splash/splash-1290x2796.png" media="(device-width: 430px) and (device-height: 932px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)">
+<link rel="apple-touch-startup-image" href="splash/splash-1179x2556.png" media="(device-width: 393px) and (device-height: 852px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)">
+<link rel="apple-touch-startup-image" href="splash/splash-1284x2778.png" media="(device-width: 428px) and (device-height: 926px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)">
+<link rel="apple-touch-startup-image" href="splash/splash-1170x2532.png" media="(device-width: 390px) and (device-height: 844px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)">
+<link rel="apple-touch-startup-image" href="splash/splash-1125x2436.png" media="(device-width: 375px) and (device-height: 812px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)">
+<link rel="apple-touch-startup-image" href="splash/splash-1242x2688.png" media="(device-width: 414px) and (device-height: 896px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)">
+<link rel="apple-touch-startup-image" href="splash/splash-828x1792.png" media="(device-width: 414px) and (device-height: 896px) and (-webkit-device-pixel-ratio: 2) and (orientation: portrait)">
+<link rel="apple-touch-startup-image" href="splash/splash-750x1334.png" media="(device-width: 375px) and (device-height: 667px) and (-webkit-device-pixel-ratio: 2) and (orientation: portrait)">
+<link rel="apple-touch-startup-image" href="splash/splash-1242x2208.png" media="(device-width: 414px) and (device-height: 736px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)">
+<link rel="apple-touch-startup-image" href="splash/splash-640x1136.png" media="(device-width: 320px) and (device-height: 568px) and (-webkit-device-pixel-ratio: 2) and (orientation: portrait)">
+<link rel="apple-touch-startup-image" href="splash/splash-2048x2732.png" media="(device-width: 1024px) and (device-height: 1366px) and (-webkit-device-pixel-ratio: 2) and (orientation: portrait)">
+<link rel="apple-touch-startup-image" href="splash/splash-1668x2388.png" media="(device-width: 834px) and (device-height: 1194px) and (-webkit-device-pixel-ratio: 2) and (orientation: portrait)">
+<link rel="apple-touch-startup-image" href="splash/splash-1640x2360.png" media="(device-width: 820px) and (device-height: 1180px) and (-webkit-device-pixel-ratio: 2) and (orientation: portrait)">
+<link rel="apple-touch-startup-image" href="splash/splash-1620x2160.png" media="(device-width: 810px) and (device-height: 1080px) and (-webkit-device-pixel-ratio: 2) and (orientation: portrait)">
+<link rel="apple-touch-startup-image" href="splash/splash-1536x2048.png" media="(device-width: 768px) and (device-height: 1024px) and (-webkit-device-pixel-ratio: 2) and (orientation: portrait)">
+<link rel="apple-touch-startup-image" href="splash/splash-1320x2868.png" media="(device-width: 440px) and (device-height: 956px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)">
+<link rel="apple-touch-startup-image" href="splash/splash-1206x2622.png" media="(device-width: 402px) and (device-height: 874px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700;800&display=swap" rel="stylesheet">
@@ -203,6 +221,28 @@ ul.small li{margin-bottom:6px}
 a{color:var(--blueink)}
 #toast{position:fixed;left:50%;bottom:100px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:10px;font-size:15px;z-index:40}
 #toast[hidden]{display:none}
+#welcome{position:fixed;inset:0;z-index:50;overflow:auto;background:var(--bg);display:flex;flex-direction:column}
+#welcome[hidden]{display:none}#welcome>*{flex:none}
+#welcome .wtop{background:var(--brand);color:var(--onbrand);padding:max(28px,env(safe-area-inset-top,0px)) 22px 90px;position:relative;overflow:hidden}
+#welcome .wtop::before{content:"";position:absolute;width:340px;height:340px;border-radius:50%;background:rgba(255,255,255,.14);right:-110px;top:-140px}
+#welcome .wtop::after{content:"";position:absolute;width:200px;height:200px;border-radius:50%;background:var(--sun);opacity:.55;left:-70px;bottom:-110px}
+#welcome .wi{max-width:560px;margin:0 auto;position:relative;z-index:1}
+#welcome .wlogo{width:64px;height:64px;border-radius:18px;background:var(--onbrand);color:var(--brand);display:grid;place-items:center;font-size:36px;font-weight:800;margin-bottom:18px;box-shadow:0 8px 24px rgba(23,8,0,.25)}
+#welcome h1{font-size:clamp(32px,8vw,46px);line-height:1.03;letter-spacing:-.03em;margin:0 0 10px;font-weight:800}
+#welcome .wlead{font-size:18px;margin:0;max-width:30em}
+#welcome .wbody{padding:0 16px max(24px,env(safe-area-inset-bottom,0px));margin-top:-62px;position:relative;z-index:2}
+#welcome .wcard{background:var(--card);border-radius:var(--r);box-shadow:var(--sh);padding:20px;max-width:560px;margin:0 auto 14px}
+#welcome .wcard h2{font-size:17px;margin:0 0 10px}
+#welcome ul.wneed{list-style:none;padding:0;margin:0;background:none;border:0;display:grid;gap:8px}
+#welcome ul.wneed li{display:flex;gap:10px;align-items:flex-start;font-size:15.5px}
+#welcome ul.wneed li::before{content:"";flex:none;width:9px;height:9px;border-radius:50%;background:var(--brand);margin-top:7px}
+#welcome .yr{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;font-size:15.5px}
+#welcome .wbtns{display:grid;gap:10px;max-width:560px;margin:0 auto 14px}
+#welcome .wbtns .btn{width:100%;justify-content:center}
+#welcome .chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
+#welcome .small{font-size:13.5px;color:var(--muted);max-width:560px;margin:4px auto 0;text-align:center;line-height:1.5}
+#welcome .small a{color:var(--blueink)}
+
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 @media print{.nav,.tipbtn,#tip,.prog{display:none!important}}
 </style>
@@ -227,6 +267,7 @@ a{color:var(--blueink)}
 
 <div id="tip" role="dialog" aria-modal="false" hidden><b id="tipTitle"></b><span id="tipText"></span><button type="button" id="tipClose" aria-label="Close tip">×</button></div>
 <div id="toast" role="status" hidden></div>
+<div id="welcome" role="dialog" aria-modal="true" aria-labelledby="wTitle" hidden></div>
 
 <script src="calc.js"></script>
 <script>
@@ -728,6 +769,46 @@ function liveNotes() {
   set('methodNote', state.expMethod === 'allowance' && r.income ? `<div class="note">You'll take <b>${money(r.allowanceValue)}</b> off your income instead of claiming expenses.</div>` : '');
 }
 
+
+/* ---------- welcome page ---------- */
+function hasAnswers() { return Object.keys(BLANK).some(k => !['year', 'region', 'mtdChecks', 'step', 'lossUse'].includes(k) && state[k] !== '' && state[k] !== BLANK[k]); }
+function showWelcome() {
+  const W = $('welcome'), ans = hasAnswers(), saved = loadSaved(), sk = YKEYS.filter(k => saved[k]);
+  const yl = C.YEARS[state.year] ? C.YEARS[state.year].label : '';
+  const done = ans && firstInvalid() === undefined;
+  W.innerHTML = `<div class="wtop"><div class="wi"><div class="wlogo" aria-hidden="true">£</div>
+    <h1 id="wTitle">Self-employed tax calculator</h1>
+    <p class="wlead">Work out your Self Assessment income tax and National Insurance in about 10 minutes, the way HMRC does it.</p></div></div>
+   <div class="wbody">
+    <div class="wbtns">
+     ${ans ? `<button type="button" class="btn pri" id="wContinue">${done ? 'See my result' : 'Continue where you left off'}</button>
+              <button type="button" class="btn" id="wFresh">Start a new calculation</button>`
+           : `<button type="button" class="btn pri" id="wStart">Start</button>`}
+    </div>
+    <div class="wcard"><div class="yr"><span>Tax year: <b>${yl}</b></span><button type="button" class="link" id="wYear">Change</button></div></div>
+    <div class="wcard"><h2>Have these ready</h2><ul class="wneed">
+     <li>Your business income for the year (money actually received)</li>
+     <li>Your expenses, or your business mileage and hours worked from home</li>
+     <li>P60s for any job or pension, and any savings interest or dividends</li>
+     <li>Your student loan plan, if you have one, and any Child Benefit</li>
+     <li>Last year's payments on account, if you made any</li></ul></div>
+    ${sk.length ? `<div class="wcard"><h2>Your saved years</h2><div class="chips">${sk.map(k => `<button type="button" class="btn" data-wopen="${k}">${C.YEARS[k].label}</button>`).join('')}</div></div>` : ''}
+    <p class="small">Making Tax Digital starts in April 2026 for some sole traders. <a href="https://www.gov.uk/guidance/check-if-youre-eligible-for-making-tax-digital-for-income-tax" target="_blank" rel="noopener">Check if it applies to you</a>. The calculator also tells you once you've entered your figures.</p>
+    <p class="small">This is an estimate to help you plan, not tax advice. Your answers stay on this device.</p>
+   </div>`;
+  W.hidden = false; document.body.style.overflow = 'hidden';
+  W.scrollTop = 0;
+}
+function hideWelcome() { $('welcome').hidden = true; document.body.style.overflow = ''; }
+$('welcome').addEventListener('click', e => {
+  const t = e.target.closest('button'); if (!t) return;
+  if (t.id === 'wStart') { hideWelcome(); show(0, true); }
+  else if (t.id === 'wContinue') { hideWelcome(); show(firstInvalid() === undefined ? LAST : firstInvalid(), true); }
+  else if (t.id === 'wFresh') { hideWelcome(); restart(); }
+  else if (t.id === 'wYear') { hideWelcome(); show(0, true); }
+  else if (t.dataset.wopen) { const sv = loadSaved()[t.dataset.wopen]; if (sv) { state = Object.assign({}, BLANK, sv.state); save(); hideWelcome(); show(LAST, true); } }
+});
+
 /* ---------- navigation ---------- */
 let step = Math.min(Number(state.step) || 0, LAST);
 if (STEPS[step].skip && STEPS[step].skip()) step = 0;
@@ -848,6 +929,7 @@ async function copySummary() {
 }
 
 show(step);
+showWelcome();
 try { if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {}); } catch (e) {}
 }
 </script>
