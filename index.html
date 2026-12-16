@@ -228,12 +228,13 @@ const $ = id => document.getElementById(id);
 const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const money = (v, dp) => { const neg = v < 0; v = Math.abs(v); return (neg ? '−£' : '£') + v.toLocaleString('en-GB', {minimumFractionDigits: dp ? 2 : 0, maximumFractionDigits: dp ? 2 : 0}); };
 const m2 = v => money(v, true);
+const pence = v => Math.round(v * 100) / 100;
 const pct = r => (Math.round(r * 1000) / 10) + '%';
 
 const BLANK = {year:'2025-26', region:'', spa:'', turnover:'', otherBiz:'', expMethod:'',
   expTotalOnly:'', goods:'', subcon:'', wages:'', travel:'', premisesExp:'', repairs:'', office:'', advertising:'', interest:'', legal:'', equipment:'', other:'', carCA:'',
   hasCar:'', carMiles:'', bikeMiles:'', hasHome:'', home1:'', home2:'', home3:'', hasPrem:'', premCosts:'', premPeople:1, premMonths:'',
-  hasJob:'', employment:'', pensionInc:'', paye:'', hasCIS:'', cis:'', hasPension:'', pensionNet:'', hasGift:'', giftAid:'', voluntaryC2:'', hasPOA:'', poaMade:'', mtdChecks:{}, step:0};
+  hasJob:'', employment:'', pensionInc:'', paye:'', hasCIS:'', cis:'', hasPension:'', pensionNet:'', hasGift:'', giftAid:'', voluntaryC2:'', hasPOA:'', poaMade:'', hasLossBF:'', lossBF:'', c4LossBF:'', lossUse:'carry', mtdChecks:{}, step:0};
 let state;
 try { state = JSON.parse(localStorage.getItem(KEY)); } catch (e) {}
 state = Object.assign({}, BLANK, state || {});
@@ -245,7 +246,7 @@ function effective() {
   const s = Object.assign({}, state);
   const off = (flag, keys) => { if (s[flag] !== 'yes') keys.forEach(k => s[k] = 0); };
   off('hasCar', ['carMiles', 'bikeMiles']); off('hasHome', ['home1', 'home2', 'home3']); off('hasPrem', ['premCosts', 'premMonths']);
-  off('hasJob', ['employment', 'pensionInc', 'paye']); off('hasCIS', ['cis']); off('hasPension', ['pensionNet']); off('hasGift', ['giftAid']); off('hasPOA', ['poaMade']);
+  off('hasJob', ['employment', 'pensionInc', 'paye']); off('hasCIS', ['cis']); off('hasPension', ['pensionNet']); off('hasGift', ['giftAid']); off('hasPOA', ['poaMade']); off('hasLossBF', ['lossBF', 'c4LossBF']);
   s.spa = state.spa === 'yes'; s.voluntaryC2 = state.voluntaryC2 === 'yes';
   s.region = state.region || 'ruk';
   if (s.expMethod !== 'allowance' && s.expMethod !== 'total') s.expMethod = 'actual';
@@ -295,6 +296,9 @@ const TIPS = {
  hasPOA:['Payments on account','If HMRC asked you to pay towards this year in advance (usually in January and July), enter the total you paid. It is taken off what you owe.'],
  voluntaryC2:['Voluntary Class 2','Class 2 is no longer charged. With profit below the Small Profits Threshold you do not get State Pension credits automatically, but you can pay Class 2 voluntarily to fill the year. You may not need to if the year already counts another way: job pay at or above the Lower Earnings Limit, or National Insurance credits from Child Benefit for a child under 12, Carer\'s Allowance or Universal Credit. Check your National Insurance record on GOV.UK first.'],
  employment:['Pay from a job','Gross pay from employment, from your P60. It uses up your Personal Allowance first, and if it is at or above the Lower Earnings Limit the year already counts towards your State Pension.'],
+ hasLossBF:['Losses brought forward','If your business made a loss in an earlier year that you carried forward, it is taken off this year\'s profit before tax. It is on your last tax return or in your records. Only losses from this same business count.'],
+ lossBF:['Losses brought forward','The unused loss carried forward for income tax. It reduces this year\'s profit as far as it can; anything left carries on to next year.'],
+ c4LossBF:['Class 4 losses','For Class 4 National Insurance a loss can only reduce future profits of the business. If you set an earlier loss against other income for tax, it still carries forward for Class 4, so this figure can be higher than the one before. Leave blank if they are the same.'],
  pensionInc:['Pension income','Private, workplace or State Pension paid to you in the year. It is taxed but does not count towards your National Insurance record.'],
  poa:['Payments on account','HMRC asks for these when your bill (income tax and Class 4, after tax taken at source) is over £1,000, unless at least 80% was already taken at source. Each is half of this year\'s bill, due 31 January and 31 July.']
 };
@@ -320,7 +324,8 @@ const STEPS = [
    <div class="card"><div class="q"><h2>Where do you live? ${tb('region')}</h2></div>${tiles('region', [['ruk','England, Wales or Northern Ireland'],['scot','Scotland']])}</div>
    ${yesNo('spa', `Were you over State Pension age on ${Yr().start}?`)}`},
  {name:'Income', art:'income', title:() => 'What did your business earn?', lead:() => `Money that reached you between ${Yr().start} and ${Yr().end}.`,
-  valid:() => true, body:() => `<div class="card"><div class="grid">${moneyField('turnover','Takings, fees and sales')}${moneyField('otherBiz','Other business income')}</div><div id="incNote"></div></div>`},
+  valid:() => !!state.hasLossBF, body:() => `<div class="card"><div class="grid">${moneyField('turnover','Takings, fees and sales')}${moneyField('otherBiz','Other business income')}</div><div id="incNote"></div></div>
+   ${yesNo('hasLossBF', 'Do you have unused losses from earlier years?', `<div class="grid">${moneyField('lossBF','Losses brought forward',{hint:'Unused losses of this business from earlier tax returns'})}${moneyField('c4LossBF','Class 4 losses brought forward',{hint:'Leave blank if the same as the box before'})}</div>`, 'From this same business, not yet used.')}`},
  {name:'Expenses', art:'expenses', title:() => 'What did you spend on the business?', lead:() => 'Only costs wholly for your business, counted when you paid them.',
   valid:() => !!state.expMethod, body:() => `
    <div class="card"><div class="q"><h2>How do you want to claim? ${tb('expMethod')}</h2></div>${tiles('expMethod', [['actual','List them by type','Like the full HMRC form'],['total','Enter one total','Allowed if turnover is under £90,000'],['allowance','£1,000 trading allowance','Instead of any expenses']])}<div id="methodNote"></div></div>
@@ -369,8 +374,10 @@ function resultBody(r) {
   const ticks = []; for (let v = 0; v <= max; v += max <= 100000 ? 20000 : 50000) ticks.push(`<span style="left:${v / max * 100}%">${v ? '£' + v / 1000 + 'k' : '£0'}</span>`);
 
   let t = row('Business income', money(r.income)) + row(r.useAllowance ? 'Less trading allowance' : 'Less allowable expenses', money(-r.totalExpenses)) + row(r.loss ? 'Loss from self-employment' : 'Profit from self-employment', money(r.profit), 'sum');
+  if (r.lossBFUsed) t += row('Less losses brought forward', money(-r.lossBFUsed)) + row('Profit after losses', money(r.taxableProfit), 'sum');
   if (r.jobPay) t += row('Pay from employment', money(r.jobPay));
   if (r.pensionInc) t += row('Pension income', money(r.pensionInc));
+  if (r.sidewaysRelief) t += row('Less loss set against other income', money(-r.sidewaysRelief));
   t += row('Total income received', money(r.totalIncome)) + row(r.paReduced ? 'Less Personal Allowance (reduced over £100,000)' : 'Less Personal Allowance', money(-Math.min(r.pa, r.totalIncome))) + row('Total income on which tax is due', money(r.taxable), 'sum');
   t += row(scot ? 'Income tax (Scottish rates)' : 'Income tax', '', 'head');
   const banded = r.bands.filter(b => b.amount);
@@ -380,6 +387,7 @@ function resultBody(r) {
   t += row('Total income tax', m2(r.incomeTax), 'sum') + row('National Insurance', '', 'head');
   if (r.spa) t += row('Over State Pension age: no Class 4', m2(0), 'ind');
   else {
+    if (r.c4LossUsed) t += row(`Class 4 profits after ${money(r.c4LossUsed)} losses: ${money(r.class4Profit)}`, '', 'ind');
     t += row(`Class 4: ${money(r.c4mainAmt)} × ${pct(Y.c4main)}`, m2(r.c4main), 'ind');
     if (r.c4addAmt) t += row(`Class 4: ${money(r.c4addAmt)} × ${pct(Y.c4add)}`, m2(r.c4add), 'ind');
     t += row(r.class2 ? `Voluntary Class 2: 52 weeks × £${Y.c2week.toFixed(2)}` : 'Class 2', m2(r.class2), 'ind');
@@ -398,7 +406,6 @@ function resultBody(r) {
   const notes = [];
   if (r.allowanceBetter && !r.useAllowance && r.income) notes.push(`The £1,000 trading allowance is bigger than your expenses of ${money(r.actualTotal)}. Switching to it would lower your bill.`);
   if (!r.allowanceBetter && r.useAllowance && r.income) notes.push(`Your expenses of ${money(r.actualTotal)} are bigger than the trading allowance. Claiming them would lower your bill.`);
-  if (r.loss) notes.push(`You made a loss of ${money(r.loss)}. You may be able to set it against other income or carry it forward; this calculator does not do that.`);
   if (r.mtdLater) notes.push(`Keep an eye on Making Tax Digital: if your self-employment and property income is over £20,000 in 2026 to 2027, you will need to start from 6 April 2028.`);
   if (r.belowSPT && r.class1Qualifies) notes.push(`Your job pay of ${money(r.jobPay)} is above the Lower Earnings Limit (${money(r.lel)} for the year), so this year should already count towards your State Pension through your job. Voluntary Class 2 isn't needed. If your pay was uneven, or split across jobs, check your National Insurance record on GOV.UK to be sure.`);
   if (r.c2Optional && state.voluntaryC2 === 'no') notes.push(`You chose not to pay voluntary Class 2. Before deciding for good, check your National Insurance record on GOV.UK: Child Benefit for a child under 12, Carer's Allowance or Universal Credit may already give you credits for this year.`);
@@ -407,6 +414,7 @@ function resultBody(r) {
 
   return `<div class="kpis"><div class="kpi"><small>Profit</small><b>${money(r.profit)}</b></div><div class="kpi t"><small>Income tax</small><b>${m2(r.incomeTax)}</b></div><div class="kpi n"><small>National Insurance</small><b>${m2(r.class4 + r.class2)}</b></div><div class="kpi k"><small>You keep</small><b>${r.totalIncome ? pct(1 - r.effectiveRate) : '–'}</b></div></div>
   <div class="cols"><div>
+   ${r.loss || r.lossCF || r.c4LossCF ? lossCard(r) : ''}
    ${r.mtd ? `<div class="card mtdcard"><h2>Making Tax Digital applies to you</h2><p style="margin-top:6px">Your qualifying income of <b>${money(r.income)}</b> for ${Y.label} is over £${r.mtd.threshold.toLocaleString('en-GB')}, so you need to keep digital records and send quarterly updates from <b>6 April ${r.mtd.start}</b>.</p><button type="button" class="btn go" id="openMtd">See your sign-up plan and checklist</button></div>` : ''}
    <div class="card"><h2>What to pay and when</h2><ul class="pay">${pay}</ul>
     ${r.poa ? `<p class="hint" style="margin-top:12px">Payments on account are advance payments towards next year, each half of ${m2(r.relevant)}. ${tb('poa')}</p>` : `<p class="hint" style="margin-top:12px">No payments on account needed for next year.</p>`}</div>
@@ -420,7 +428,7 @@ function resultBody(r) {
    <details class="card"><summary>What this calculator assumes</summary><ul class="small">
     <li>You are a UK resident sole trader on the cash basis, with your accounts matching the tax year.</li>
     <li>Other income is from a job or pension only. Savings, dividends, rental income, capital gains, student loans, the High Income Child Benefit Charge and Marriage Allowance are not included.</li>
-    <li>Losses are not set against other income or carried back or forward.</li>
+    <li>A loss can be set against other income of the same year or carried forward. Claims against last year's income, early years relief and terminal loss relief are explained but not worked out.</li>
     <li>Pension payments are to a personal pension with relief at source. Pension and Gift Aid widen the basic rate band (in Scotland, every band above starter) and reduce income for the Personal Allowance taper.</li>
     <li>The 10,000-mile limit for 45p is applied to car and van miles together. Voluntary Class 2 is 52 weeks.</li>
     <li>Rates checked against GOV.UK in December 2026. This is an estimate, not tax advice; HMRC's own calculation when you file is the final figure.</li>
@@ -524,6 +532,31 @@ function showMTD() {
   window.scrollTo(0, 0); const h = $('head').querySelector('h1'); if (h) h.focus({preventScroll: true});
 }
 
+
+function lossCard(r) {
+  const Y = r.year;
+  if (!r.loss) return `<div class="card"><h2>Losses to carry forward</h2><p style="margin-top:6px">Your earlier losses reduced this year's profit by <b>${money(r.lossBFUsed)}</b>.${r.lossCF ? ` <b>${money(r.lossCF)}</b> is still unused: carry it forward to next year.` : ' They are now fully used.'}${r.c4LossCF !== r.lossCF ? ` For Class 4, carry forward <b>${money(r.c4LossCF)}</b>.` : ''}</p></div>`;
+  const alt = C.calculate(Object.assign(effective(), {lossUse: r.lossUse === 'sideways' ? 'carry' : 'sideways'}));
+  const side = r.lossUse === 'sideways' ? r : alt, carry = r.lossUse === 'sideways' ? alt : r;
+  const saving = pence(carry.owedForYear - side.owedForYear);
+  const after = Math.max(0, r.employment - side.sidewaysRelief);
+  const useful = Math.max(0, r.employment - side.pa) - Math.max(0, after - side.pa);
+  const wasted = Math.max(0, side.sidewaysRelief - useful);
+  let h = `<div class="card"><h2>Your business made a loss of ${money(r.loss)}</h2><p class="hint">There is no Class 4 National Insurance on a loss. You choose how to use it on your tax return.</p>`;
+  if (r.sidewaysPossible) {
+    h += `<div class="tiles" role="radiogroup" style="margin-top:12px">
+     <label class="tile"><input type="radio" name="lossUse" value="sideways"${r.lossUse === 'sideways' ? ' checked' : ''}><b>Use it against my other income this year</b><span>Saves ${m2(Math.max(0, saving))} now${side.lossCF ? `, ${money(side.lossCF)} still carries forward` : ''}</span></label>
+     <label class="tile"><input type="radio" name="lossUse" value="carry"${r.lossUse === 'carry' ? ' checked' : ''}><b>Carry it forward</b><span>Reduces future profits of this business by ${money(carry.lossCF)}</span></label></div>`;
+    if (wasted > 0) h += `<div class="note">Using the loss now would set ${money(wasted)} of it against income your Personal Allowance already covers, so that part saves no tax. HMRC doesn't let you claim only part of it. Carrying it forward may be worth more if you expect profits.</div>`;
+    if (side.sidewaysRelief < r.loss && r.lossUse === 'sideways' && side.sidewaysRelief === side.reliefCap) h += `<div class="note">Relief against other income is capped at ${money(side.reliefCap)} this year.</div>`;
+  } else h += `<p style="margin-top:10px">You have no other income this year to set it against, so carry <b>${money(r.lossCF)}</b> forward to reduce future profits of this business.</p>`;
+  h += `<div class="note"><b>Write these down for next year.</b> Loss to carry forward: ${money(r.lossCF)}. For Class 4: ${money(r.c4LossCF)}, because a loss only ever reduces future business profits for Class 4.</div>
+   <ul class="small"><li>You can also set the loss against <b>last year's</b> income, which may give a refund at last year's rates. This calculator only works out ${Y.label}.</li>
+   <li><b>New business?</b> A loss in your first four tax years can be carried back against your other income of the three years before, earliest first. This is called early years relief.</li>
+   <li><b>Closing down?</b> A loss in the final 12 months can go back against the profits of the last three years.</li>
+   <li>Since April 2024, losses work the same way on the cash basis. Relief against other income needs a business run on a commercial basis, aiming to make a profit. <a href="https://www.gov.uk/government/publications/losses-hs227-self-assessment-helpsheet" target="_blank" rel="noopener">HMRC helpsheet HS227</a></li></ul></div>`;
+  return h;
+}
 /* ---------- live notes inside steps ---------- */
 function liveNotes() {
   const r = C.calculate(effective());
@@ -596,7 +629,7 @@ document.addEventListener('input', e => {
   if (t.type === 'radio') {
     document.querySelectorAll(`.reveal[data-for="${k}"]`).forEach(el => el.hidden = t.value !== 'yes');
     if (k === 'expMethod') { const l = $('expList'); if (l) l.hidden = t.value !== 'actual'; const o = $('expOne'); if (o) o.hidden = t.value !== 'total'; drawProg(); }
-    if (k === 'year') return show(step, false, true);
+    if (k === 'year' || k === 'lossUse') return show(step, false, true);
   }
   liveNotes(); updateNext(); drawProg();
 });

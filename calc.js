@@ -89,7 +89,16 @@
 
     r.profit = r.income - r.totalExpenses;
     r.loss = r.profit < 0 ? -r.profit : 0;
-    r.taxableProfit = Math.max(0, r.profit);
+    const gross = Math.max(0, r.profit);
+
+    // Losses brought forward from earlier years of the same trade (no cap applies)
+    r.lossBF = pounds(s.lossBF);
+    r.lossBFUsed = Math.min(r.lossBF, gross);
+    r.taxableProfit = gross - r.lossBFUsed;
+    // Class 4 keeps its own loss record: losses used against other income still carry forward for Class 4
+    r.c4LossBF = (s.c4LossBF === '' || s.c4LossBF == null) ? r.lossBF : pounds(s.c4LossBF);
+    r.c4LossUsed = Math.min(r.c4LossBF, gross);
+    r.class4Profit = gross - r.c4LossUsed;
 
     // Other income and reliefs
     r.jobPay = pounds(s.employment);
@@ -102,7 +111,17 @@
     r.giftAidGross = pounds(n(s.giftAid) / 0.8);
     r.bandExtension = r.pensionGross + r.giftAidGross;
 
-    r.totalIncome = r.taxableProfit + r.employment;
+    // This year's loss: set against other income this year (sideways relief) or carry forward
+    r.lossUse = s.lossUse === 'sideways' ? 'sideways' : 'carry';
+    const ati = Math.max(0, r.taxableProfit + r.employment - r.pensionGross);
+    r.reliefCap = Math.max(50000, Math.floor(ati * 0.25));
+    r.sidewaysPossible = r.loss > 0 && r.employment > 0;
+    // All-or-nothing: the claim uses as much of the loss as there is other income (up to the cap)
+    r.sidewaysRelief = r.sidewaysPossible && r.lossUse === 'sideways' ? Math.min(r.loss, r.employment, r.reliefCap) : 0;
+    r.lossCF = r.loss - r.sidewaysRelief + (r.lossBF - r.lossBFUsed);
+    r.c4LossCF = r.loss + (r.c4LossBF - r.c4LossUsed);
+
+    r.totalIncome = r.taxableProfit + r.employment - r.sidewaysRelief;
     r.ani = Math.max(0, r.totalIncome - r.bandExtension);
     const taper = Math.floor(Math.max(0, r.ani - Y.paTaper) / 2);
     r.pa = Math.max(0, Y.pa - taper);
@@ -130,19 +149,19 @@
     if (r.spa) {
       r.c4main = 0; r.c4add = 0; r.c4mainAmt = 0; r.c4addAmt = 0;
     } else {
-      r.c4mainAmt = Math.max(0, Math.min(r.taxableProfit, Y.upl) - Y.lpl);
-      r.c4addAmt = Math.max(0, r.taxableProfit - Y.upl);
+      r.c4mainAmt = Math.max(0, Math.min(r.class4Profit, Y.upl) - Y.lpl);
+      r.c4addAmt = Math.max(0, r.class4Profit - Y.upl);
       r.c4main = pence(r.c4mainAmt * Y.c4main);
       r.c4add = pence(r.c4addAmt * Y.c4add);
     }
     r.class4 = pence(r.c4main + r.c4add);
-    r.belowSPT = !r.spa && r.taxableProfit < Y.spt;
+    r.belowSPT = !r.spa && r.class4Profit < Y.spt;
     // Job pay at or above the Class 1 Lower Earnings Limit already makes the year count for State Pension
     r.lel = 52 * Y.lelWeek;
     r.class1Qualifies = r.jobPay >= r.lel;
     r.c2Optional = r.belowSPT && !r.class1Qualifies;
     r.class2 = (r.c2Optional && s.voluntaryC2) ? pence(52 * Y.c2week) : 0;
-    r.class2Credited = !r.spa && r.taxableProfit >= Y.spt;
+    r.class2Credited = !r.spa && r.class4Profit >= Y.spt;
 
     r.taxAndNI = pence(r.incomeTax + r.class4 + r.class2);
     r.owedForYear = pence(r.taxAndNI - r.deducted);
@@ -156,7 +175,7 @@
     r.balancing = pence(r.owedForYear - r.poaMade);
     r.januaryTotal = pence(Math.max(0, r.balancing) + r.poa);
     r.repayment = r.balancing < 0 ? -r.balancing : 0;
-    r.takeHome = pence(r.taxableProfit + r.employment - r.incomeTax - r.class4 - r.class2);
+    r.takeHome = pence(Math.max(0, r.profit) + r.employment - r.incomeTax - r.class4 - r.class2);
     r.effectiveRate = r.totalIncome ? (r.incomeTax + r.class4 + r.class2) / r.totalIncome : 0;
 
     // Comparison for the trading allowance tip
