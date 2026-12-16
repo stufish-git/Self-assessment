@@ -406,10 +406,16 @@ function resultBody(r) {
   if (r.savings) t += row('Savings interest', money(r.savings));
   if (r.dividends) t += row('Dividends', money(r.dividends));
   t += row('Total income received', money(r.totalIncome)) + row(r.paReduced ? 'Less Personal Allowance (reduced over £100,000)' : 'Less Personal Allowance', money(-Math.min(r.pa, r.totalIncome))) + row('Total income on which tax is due', money(r.taxable + r.savTaxable + r.divTaxable), 'sum');
+  const mixed = r.savTaxable || r.divTaxable;
+  if (mixed) {
+    t += row('of which earnings, profits and pensions', money(r.taxable), 'ind');
+    if (r.savTaxable) t += row('of which savings interest', money(r.savTaxable), 'ind');
+    if (r.divTaxable) t += row('of which dividends', money(r.divTaxable), 'ind');
+  }
   t += row(scot ? 'Income tax (Scottish rates)' : 'Income tax', '', 'head');
   const banded = r.bands.filter(b => b.amount);
   if (!banded.length) t += row('No income tax to pay', m2(0), 'ind');
-  banded.forEach(b => t += row(`${b.name}: ${money(b.amount)} × ${pct(b.rate)}`, m2(b.tax), 'ind'));
+  banded.forEach(b => t += row(`${mixed ? 'Earnings, ' + b.name.toLowerCase() : b.name}: ${money(b.amount)} × ${pct(b.rate)}`, m2(b.tax), 'ind'));
   r.savLines.concat(r.divLines).forEach(b => t += row(`${b.name}: ${money(b.amount)} × ${pct(b.rate)}`, m2(b.tax), 'ind'));
   if (r.bandExtension) t += row(`Band widened by ${money(r.bandExtension)} for pension and Gift Aid`, '', 'ind');
   t += row('Total income tax', m2(r.incomeTax), 'sum');
