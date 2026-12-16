@@ -1,0 +1,650 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<title>Self-employed tax calculator</title>
+<meta name="claude:search" content="A step-by-step UK Self Assessment calculator for sole traders on the cash basis. It walks you through the tax year, business income, expenses, simplified expenses such as mileage, working from home and living at business premises, other income and pension, then shows income tax, Class 2 and Class 4 National Insurance, an HMRC-style calculation, payments on account and due dates. A bright orange header with a small illustration for each step, white cards, cobalt blue choices and pop-up tips beside each question. Also known as a tax return estimator or SA103 calculator.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#ff5a1f">
+<meta name="description" content="Work out Self Assessment income tax and National Insurance for UK self-employed sole traders on the cash basis.">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icon-192.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="SA calculator">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#f3efe9,#121214);--card:light-dark(#ffffff,#1d1d21);--ink:light-dark(#141210,#f3f2f0);--muted:light-dark(#5f5a55,#a9a6a2);--line:light-dark(#e6e1da,#303036);--soft:light-dark(#f6f3ef,#26262b);
+--brand:#ff5a1f;--onbrand:#170800;--blue:light-dark(#1f1410,#ff7a45);--onblue:light-dark(#ffffff,#170800);--bluesoft:light-dark(#fff0e6,#3a2118);--blueink:light-dark(#b23c00,#ff9a6b);--sun:#ffc21a;--pink:#ffd2b8;--r:18px;--sh:0 1px 2px rgba(40,20,0,.05),0 8px 28px rgba(40,20,0,.08)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{overflow-x:clip}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Geist,system-ui,-apple-system,"Segoe UI",sans-serif;overflow-x:clip;-webkit-font-smoothing:antialiased}
+button,input,select{font:inherit;color:inherit}
+:focus-visible{outline:3px solid var(--blueink);outline-offset:2px}
+.pad{padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+.w{max-width:760px;margin:0 auto}
+.wide .w{max-width:1040px}
+/* orange band */
+.band{background:var(--brand);color:var(--onbrand);padding-top:max(14px,env(safe-area-inset-top,0px));padding-bottom:64px;position:relative;overflow:hidden}
+.band::before{content:"";position:absolute;right:-90px;top:-120px;width:340px;height:340px;border-radius:50%;background:#ff7a45;pointer-events:none}
+.band::after{content:"";position:absolute;left:-60px;bottom:-140px;width:260px;height:260px;border-radius:50%;background:#f04d12;pointer-events:none}
+.band>.w{position:relative;z-index:1}
+.top{display:flex;align-items:center;gap:10px}
+.logo{width:34px;height:34px;border-radius:10px;background:var(--onbrand);color:var(--brand);display:grid;place-items:center;font-weight:800;flex:none}
+.top b{flex:1 1 0;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.top .count{flex:none;font-size:14px;font-weight:600;white-space:nowrap;background:rgba(23,8,0,.12);padding:4px 10px;border-radius:999px}
+.prog{display:flex;gap:6px;margin-top:16px}
+.prog button{flex:1;border:0;background:none;padding:10px 0;cursor:pointer;display:flex;flex-direction:column;gap:6px;text-align:left;min-height:44px}
+.prog button i{display:block;height:6px;border-radius:3px;background:rgba(23,8,0,.2);transition:background .25s}
+.prog button.done i{background:var(--onbrand)}
+.prog button.on i{background:#fff}
+.prog button span{font-size:12px;font-weight:600;line-height:1.2;opacity:.75}
+.prog button.on span{opacity:1}
+.prog button:disabled{cursor:default}
+.prog button:disabled span{opacity:.45}
+@media(max-width:700px){.prog button span{display:none}.prog button{min-height:30px;padding:8px 0}}
+.head{display:flex;align-items:center;gap:16px;margin-top:18px}
+.head .tx{flex:1}
+.head svg{flex:none;width:clamp(84px,20vw,132px);height:auto}
+@media(max-width:420px){.head{gap:10px}.head svg{width:68px}}
+h1{font-size:clamp(30px,6vw,48px);line-height:1.04;font-weight:800;letter-spacing:-.025em;margin:0 0 10px}
+h1:focus{outline:0}
+.lead{font-size:17px;margin:0;max-width:52ch;font-weight:500}
+/* body */
+main{margin-top:-44px;position:relative;z-index:2;padding-bottom:140px}
+.screen{animation:in .3s ease}
+@keyframes in{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+h2{font-size:19px;font-weight:700;margin:0;letter-spacing:-.01em;line-height:1.3}
+p{margin:0 0 10px}
+.card{background:var(--card);border-radius:var(--r);box-shadow:var(--sh);padding:clamp(18px,3vw,26px);margin-bottom:14px}
+.card[hidden]{display:none}
+.q{margin-bottom:14px}
+.hint{color:var(--muted);font-size:14px;margin:4px 0 0}
+.tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,190px),1fr));gap:10px}
+.tile{position:relative;display:block;border:2px solid var(--line);border-radius:14px;padding:14px 16px;cursor:pointer;background:var(--card);transition:border-color .15s,background .15s,transform .1s;min-height:56px}
+.tile:active{transform:scale(.98)}
+.tile input{position:absolute;opacity:0;pointer-events:none}
+.tile b{display:block;font-weight:700}
+.tile span{display:block;color:var(--muted);font-size:14px}
+.tile:has(input:checked){border-color:var(--blue);background:var(--blue);color:var(--onblue);box-shadow:inset 6px 0 0 var(--brand)}
+.tile:has(input:checked) span{color:var(--onblue);opacity:.8}
+.tile:has(input:focus-visible){outline:3px solid var(--blue);outline-offset:2px}
+.yn{display:flex;gap:8px}
+.yn label{position:relative;cursor:pointer}
+.yn input{position:absolute;opacity:0;pointer-events:none}
+.yn span{display:grid;place-items:center;min-width:76px;min-height:46px;padding:0 18px;border-radius:999px;border:2px solid var(--line);font-weight:600;transition:background .15s}
+.yn input:checked+span{background:var(--blue);color:var(--onblue);border-color:var(--blue)}
+.yn input:focus-visible+span{outline:3px solid var(--blue);outline-offset:2px}
+.reveal{margin-top:16px;padding-top:16px;border-top:1px dashed var(--line)}
+.reveal[hidden]{display:none}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,200px),1fr));gap:16px}
+.f label{display:block;font-weight:600;margin-bottom:6px}
+.box{position:relative;display:flex;align-items:center;background:var(--soft);border:2px solid transparent;border-radius:12px;transition:border-color .15s,background .15s}
+.box:focus-within{border-color:var(--blue);background:var(--card)}
+.box .pre{color:var(--muted);padding-left:14px;font-size:18px}
+.box .suf{color:var(--muted);padding-right:14px;font-size:15px}
+.box input,.box select{flex:1;width:100%;border:0;background:transparent;min-height:54px;padding:0 14px 0 6px;font-size:20px;font-weight:600;font-variant-numeric:tabular-nums;outline:0;appearance:none;-moz-appearance:textfield}
+.box select{font-size:17px;padding-left:14px;cursor:pointer}
+.box input::-webkit-outer-spin-button,.box input::-webkit-inner-spin-button{-webkit-appearance:none;margin:0}
+.rows{display:flex;flex-direction:column}
+.row{display:grid;grid-template-columns:minmax(0,1fr) minmax(140px,190px);gap:8px 16px;align-items:center;padding:12px 0;border-bottom:1px solid var(--line)}
+@media(max-width:560px){.row{grid-template-columns:minmax(0,1fr)}}
+.row:last-child{border-bottom:0}
+.row .l{font-weight:600}
+.row .l small{display:block;font-weight:400;color:var(--muted);font-size:13px}
+.row .box input{min-height:46px;font-size:18px}
+.subtotal{display:flex;justify-content:space-between;font-weight:700;font-size:18px;padding:14px 16px;margin-top:10px;border-radius:12px;background:var(--bluesoft);color:var(--blueink);font-variant-numeric:tabular-nums}
+.note{background:var(--bluesoft);color:var(--ink);border-radius:12px;padding:12px 14px;font-size:15px;margin-top:14px}
+.note b{color:var(--blueink)}
+.tipbtn{display:inline-grid;place-items:center;width:20px;height:20px;padding:0;margin-left:2px;border-radius:50%;border:1.5px solid color-mix(in srgb,var(--muted) 55%,transparent);background:transparent;color:var(--muted);font-size:12px;font-weight:700;cursor:pointer;position:relative;line-height:1;vertical-align:2px}
+.tipbtn::after{content:"";position:absolute;inset:-12px -8px}
+.tipbtn:hover,.tipbtn[aria-expanded=true]{background:var(--brand);border-color:var(--brand);color:var(--onbrand)}
+#tip{position:absolute;z-index:30;background:var(--ink);color:var(--bg);border-radius:14px;padding:16px 44px 16px 16px;font-size:15px;line-height:1.5;box-shadow:0 12px 36px rgba(0,0,0,.25)}
+#tip[hidden]{display:none}
+#tip b{display:block;margin-bottom:4px;color:var(--brand)}
+#tip button{position:absolute;top:6px;right:6px;width:36px;height:36px;border:0;background:transparent;color:var(--bg);font-size:22px;cursor:pointer}
+@media(max-width:600px){#tip{position:fixed;left:12px!important;right:12px;width:auto!important;top:auto!important;bottom:calc(92px + env(safe-area-inset-bottom,0px))}}
+.nav{position:fixed;left:0;right:0;bottom:0;z-index:10;background:color-mix(in srgb,var(--bg) 90%,transparent);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);padding-top:12px;padding-bottom:max(12px,env(safe-area-inset-bottom,0px))}
+.nav .in{max-width:760px;margin:0 auto;display:flex;gap:10px}
+.btn{min-height:52px;border-radius:14px;border:2px solid var(--line);background:var(--card);padding:0 20px;font-weight:700;cursor:pointer;font-size:16px}
+.btn.pri{flex:1;background:var(--ink);color:var(--bg);border-color:var(--ink);transition:opacity .15s}
+.btn.pri.go{background:var(--brand);border-color:var(--brand);color:var(--onbrand)}
+.btn.pri:disabled{opacity:.3;cursor:default}
+.btn[hidden]{display:none}
+.link{border:0;background:var(--bluesoft);color:var(--blueink);font-weight:600;cursor:pointer;padding:0 14px;min-height:40px;border-radius:999px;font-size:15px}
+/* result */
+.big{font-size:clamp(46px,11vw,84px);font-weight:800;letter-spacing:-.035em;line-height:1;margin:4px 0 12px;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.paynow{font-size:17px;font-weight:500}
+.split{display:flex;height:14px;border-radius:7px;overflow:hidden;margin-top:18px;background:rgba(255,255,255,.35)}
+.split div{height:100%}
+.legend{display:flex;flex-wrap:wrap;gap:4px 16px;font-size:14px;margin-top:8px;font-weight:600}
+.legend i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:6px}
+.kpis{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-bottom:14px}
+@media(min-width:700px){.kpis{grid-template-columns:repeat(4,minmax(0,1fr))}}
+.kpi{background:var(--card);border-radius:16px;box-shadow:var(--sh);padding:14px 16px}
+.kpi small{display:block;color:var(--muted);font-size:14px}
+.kpi b{display:block;font-size:clamp(19px,4vw,24px);font-weight:800;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.kpi.t b{color:var(--ink)}.kpi.n b{color:var(--blueink)}.kpi.k b{color:light-dark(#c63d00,#ff8a55)}
+.cols{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);gap:14px;align-items:start}
+@media(max-width:860px){.cols{grid-template-columns:minmax(0,1fr)}}
+table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums;margin-top:10px}
+td{padding:8px 0;border-bottom:1px solid var(--line);vertical-align:top}
+td:last-child{text-align:right;padding-left:12px;white-space:nowrap}
+tr.sum td{font-weight:700;border-bottom:2px solid var(--ink)}
+tr.head td{font-weight:700;padding-top:18px;border-bottom:0;color:var(--blueink);font-size:14px}
+tr.ind td:first-child{padding-left:12px;color:var(--muted)}
+tr.big td{font-size:19px;font-weight:800;border-bottom:0;padding-top:12px}
+tr.big td:last-child{color:light-dark(#c63d00,#ff8a55)}
+.pay{list-style:none;margin:12px 0 0;padding:0;display:flex;flex-direction:column;gap:10px}
+.pay li{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:12px 14px;border-radius:14px;background:var(--soft)}
+.pay li.due{background:var(--brand);color:var(--onbrand)}
+.pay li.due .d{color:var(--onbrand);opacity:.8}
+.pay .d{font-size:14px;color:var(--muted);display:block}
+.pay li>span{flex:1 1 auto}
+.pay b{flex:none;font-variant-numeric:tabular-nums;white-space:nowrap;font-size:18px;font-weight:800}
+.scale{margin-top:12px}
+.track{position:relative;height:40px;display:flex;border-radius:10px;overflow:hidden;background:var(--soft)}
+.seg{height:100%;display:flex;align-items:center;padding:0 8px;font-size:13px;font-weight:700;white-space:nowrap;overflow:hidden;border-right:2px solid var(--card)}
+.pin{position:absolute;top:0;bottom:0;width:4px;background:var(--ink);border-radius:2px}
+.ticks{position:relative;height:22px;font-size:13px;color:var(--muted);margin:4px 14px 0}
+.ticks span{position:absolute;transform:translateX(-50%);white-space:nowrap}
+.mtdcard{background:var(--onbrand);color:#fff}
+.mtdcard .btn{margin-top:8px;width:100%;background:var(--brand);border-color:var(--brand);color:var(--onbrand)}
+.tl{list-style:none;margin:14px 0 0;padding:0;position:relative}
+.tl::before{content:"";position:absolute;left:11px;top:8px;bottom:8px;width:2px;background:var(--line)}
+.tl li{position:relative;padding:0 0 18px 38px}
+.tl li::before{content:"";position:absolute;left:4px;top:4px;width:16px;height:16px;border-radius:50%;background:var(--card);border:3px solid var(--brand)}
+.tl li.past::before{background:var(--brand)}
+.tl li.key::before{width:22px;height:22px;left:1px;top:1px;background:var(--brand);border-color:var(--onbrand)}
+.tl .dt{display:block;font-weight:800;font-size:15px;color:var(--blueink)}
+.tl li.past .dt::after{content:" · passed";font-weight:500;color:var(--muted)}
+.tl b{display:block}
+.tl span.x{display:block;color:var(--muted);font-size:15px}
+.chk{list-style:none;margin:12px 0 0;padding:0}
+.chk li{border-bottom:1px solid var(--line)}
+.chk li:last-child{border-bottom:0}
+.chk label{display:flex;gap:12px;align-items:flex-start;padding:12px 0;cursor:pointer}
+.chk input{width:24px;height:24px;margin:1px 0 0;accent-color:var(--brand);flex:none}
+.chk b{display:block}
+.chk span.x{display:block;color:var(--muted);font-size:15px}
+.chk input:checked~span b{text-decoration:line-through;color:var(--muted)}
+.meter{height:10px;border-radius:5px;background:var(--soft);overflow:hidden;margin-top:10px}
+.meter i{display:block;height:100%;background:var(--brand);transition:width .3s}
+.links{display:flex;flex-direction:column;gap:8px;margin-top:10px}
+.links a{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:12px 14px;border-radius:12px;background:var(--bluesoft);color:var(--blueink);font-weight:600;text-decoration:none;min-height:48px}
+.links a::after{content:"↗";flex:none}
+.need{background:var(--soft);border-radius:14px;padding:14px 16px;margin-top:14px}
+.need ul{margin:8px 0 0;padding-left:20px}
+.need li{margin-bottom:4px}
+.how{list-style:none;counter-reset:h;margin:16px 0 0;padding:0}
+.how li{counter-increment:h;position:relative;padding:0 0 16px 46px}
+.how li::before{content:counter(h);position:absolute;left:0;top:-2px;width:32px;height:32px;border-radius:50%;background:var(--brand);color:var(--onbrand);display:grid;place-items:center;font-weight:800;font-size:15px}
+.how span.x{display:block;color:var(--muted);font-size:15px}
+a.btn.full{display:flex;align-items:center;justify-content:center;text-decoration:none;margin-top:14px;background:var(--brand);border-color:var(--brand);color:var(--onbrand)}
+.edits{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+details.card summary{cursor:pointer;font-weight:700;list-style:none;display:flex;justify-content:space-between;align-items:center;min-height:28px}
+details.card summary::-webkit-details-marker{display:none}
+details.card summary::after{content:"+";font-size:22px;color:var(--muted)}
+details.card[open] summary::after{content:"−"}
+ul.small{font-size:14px;color:var(--muted);padding-left:18px;margin:12px 0 0}
+ul.small li{margin-bottom:6px}
+a{color:var(--blueink)}
+#toast{position:fixed;left:50%;bottom:100px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:10px;font-size:15px;z-index:40}
+#toast[hidden]{display:none}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+@media print{.nav,.tipbtn,#tip,.prog{display:none!important}}
+</style>
+</head>
+<body>
+<header class="band pad" id="band">
+ <div class="w">
+  <div class="top"><div class="logo" aria-hidden="true">£</div><b>Self-employed tax calculator</b><span class="count" id="count"></span></div>
+  <nav class="prog" id="prog" aria-label="Steps"></nav>
+  <div id="head"></div>
+ </div>
+</header>
+
+<main class="pad" id="main"></main>
+
+<footer class="nav pad">
+ <div class="in">
+  <button class="btn" id="back" type="button">Back</button>
+  <button class="btn pri" id="next" type="button">Continue</button>
+ </div>
+</footer>
+
+<div id="tip" role="dialog" aria-modal="false" hidden><b id="tipTitle"></b><span id="tipText"></span><button type="button" id="tipClose" aria-label="Close tip">×</button></div>
+<div id="toast" role="status" hidden></div>
+
+<script src="calc.js"></script>
+<script>
+{
+const C = window.SACalc;
+const KEY = 'sa-calc-v2';
+const $ = id => document.getElementById(id);
+const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const money = (v, dp) => { const neg = v < 0; v = Math.abs(v); return (neg ? '−£' : '£') + v.toLocaleString('en-GB', {minimumFractionDigits: dp ? 2 : 0, maximumFractionDigits: dp ? 2 : 0}); };
+const m2 = v => money(v, true);
+const pct = r => (Math.round(r * 1000) / 10) + '%';
+
+const BLANK = {year:'2025-26', region:'', spa:'', turnover:'', otherBiz:'', expMethod:'',
+  expTotalOnly:'', goods:'', subcon:'', wages:'', travel:'', premisesExp:'', repairs:'', office:'', advertising:'', interest:'', legal:'', equipment:'', other:'', carCA:'',
+  hasCar:'', carMiles:'', bikeMiles:'', hasHome:'', home1:'', home2:'', home3:'', hasPrem:'', premCosts:'', premPeople:1, premMonths:'',
+  hasJob:'', employment:'', paye:'', hasCIS:'', cis:'', hasPension:'', pensionNet:'', hasGift:'', giftAid:'', voluntaryC2:'', hasPOA:'', poaMade:'', mtdChecks:{}, step:0};
+let state;
+try { state = JSON.parse(localStorage.getItem(KEY)); } catch (e) {}
+state = Object.assign({}, BLANK, state || {});
+if (!C.YEARS[state.year]) state.year = '2025-26';
+const save = () => { try { localStorage.setItem(KEY, JSON.stringify(state)); } catch (e) {} };
+
+/* What the engine sees: anything behind a "No" answer is ignored */
+function effective() {
+  const s = Object.assign({}, state);
+  const off = (flag, keys) => { if (s[flag] !== 'yes') keys.forEach(k => s[k] = 0); };
+  off('hasCar', ['carMiles', 'bikeMiles']); off('hasHome', ['home1', 'home2', 'home3']); off('hasPrem', ['premCosts', 'premMonths']);
+  off('hasJob', ['employment', 'paye']); off('hasCIS', ['cis']); off('hasPension', ['pensionNet']); off('hasGift', ['giftAid']); off('hasPOA', ['poaMade']);
+  s.spa = state.spa === 'yes'; s.voluntaryC2 = state.voluntaryC2 === 'yes';
+  s.region = state.region || 'ruk';
+  if (s.expMethod !== 'allowance' && s.expMethod !== 'total') s.expMethod = 'actual';
+  return s;
+}
+
+/* ---------- illustrations (flat shapes, one light from the top left) ---------- */
+const ART = {
+ year:`<svg viewBox="0 0 120 120" aria-hidden="true"><ellipse cx="62" cy="110" rx="44" ry="6" fill="#170800" opacity=".15"/><rect x="16" y="22" width="88" height="82" rx="12" fill="#fff"/><path d="M16 34a12 12 0 0 1 12-12h64a12 12 0 0 1 12 12v8H16z" fill="#170800"/><rect x="34" y="14" width="8" height="18" rx="4" fill="#170800"/><rect x="78" y="14" width="8" height="18" rx="4" fill="#170800"/>${[0,1,2,3].map(c=>[0,1,2].map(r=>`<rect x="${26+c*18}" y="${52+r*16}" width="12" height="10" rx="3" fill="${c===2&&r===1?'#170800':'#f0e6dc'}"/>`).join('')).join('')}</svg>`,
+ income:`<svg viewBox="0 0 120 120" aria-hidden="true"><ellipse cx="60" cy="110" rx="46" ry="6" fill="#170800" opacity=".15"/><rect x="40" y="18" width="70" height="40" rx="6" fill="#170800" transform="rotate(-12 75 38)"/><circle cx="76" cy="36" r="10" fill="#ffe3a3" transform="rotate(-12 75 38)"/>${[0,1,2,3,4].map(i=>`<ellipse cx="44" cy="${100-i*11}" rx="28" ry="9" fill="#ffc21a"/><path d="M16 ${100-i*11}v-4a28 9 0 0 0 56 0v4" fill="#e0a000"/>`).join('')}<ellipse cx="44" cy="52" rx="28" ry="9" fill="#ffd95c"/><text x="44" y="57" text-anchor="middle" font-size="13" font-weight="800" fill="#170800" font-family="Geist,sans-serif">£</text></svg>`,
+ expenses:`<svg viewBox="0 0 120 120" aria-hidden="true"><ellipse cx="60" cy="112" rx="40" ry="5" fill="#170800" opacity=".15"/><path d="M26 10h68v92l-8.5-6-8.5 6-8.5-6-8.5 6-8.5-6-8.5 6-8.5-6-8.5 6z" fill="#fff"/><path d="M94 10v92l-8.5-6V10z" fill="#f0e6dc"/>${[0,1,2,3].map(i=>`<rect x="36" y="${24+i*13}" width="${i%2?30:40}" height="5" rx="2.5" fill="#d9cfc4"/><rect x="74" y="${24+i*13}" width="10" height="5" rx="2.5" fill="#d9cfc4"/>`).join('')}<rect x="34" y="78" width="52" height="12" rx="6" fill="#170800"/></svg>`,
+ flat:`<svg viewBox="0 0 120 120" aria-hidden="true"><ellipse cx="60" cy="100" rx="52" ry="6" fill="#170800" opacity=".15"/><path d="M10 82v-14c0-6 4-10 10-11l14-3 14-16c3-3 6-5 11-5h24c5 0 9 2 12 6l12 15c6 1 11 6 11 12v16z" fill="#fff"/><path d="M50 54l10-13c2-2 4-3 7-3h8v16zM82 38h3c3 0 5 1 7 3l10 13H82z" fill="#ffe3a3"/><path d="M10 74h100v8H10z" fill="#f0e6dc"/><circle cx="34" cy="86" r="13" fill="#170800"/><circle cx="34" cy="86" r="5" fill="#ffc21a"/><circle cx="90" cy="86" r="13" fill="#170800"/><circle cx="90" cy="86" r="5" fill="#ffc21a"/><rect x="102" y="62" width="8" height="5" rx="2" fill="#ffc21a"/></svg>`,
+ other:`<svg viewBox="0 0 120 120" aria-hidden="true"><ellipse cx="60" cy="108" rx="48" ry="6" fill="#170800" opacity=".15"/><path d="M44 34v-8a6 6 0 0 1 6-6h20a6 6 0 0 1 6 6v8h-7v-7H51v7z" fill="#170800"/><rect x="12" y="34" width="96" height="68" rx="10" fill="#170800"/><rect x="12" y="34" width="96" height="30" rx="10" fill="#2d2520"/><rect x="50" y="56" width="20" height="16" rx="4" fill="#ffc21a"/><rect x="12" y="34" width="96" height="4" rx="2" fill="#4a3f38"/></svg>`,
+ reliefs:`<svg viewBox="0 0 120 120" aria-hidden="true"><ellipse cx="60" cy="108" rx="44" ry="6" fill="#170800" opacity=".15"/><circle cx="66" cy="18" r="11" fill="#ffc21a"/><rect x="60" y="16" width="12" height="4" rx="2" fill="#e0a000"/><ellipse cx="58" cy="66" rx="42" ry="32" fill="#ffd2b8"/><ellipse cx="52" cy="58" rx="26" ry="16" fill="#ffe3d2"/><circle cx="98" cy="62" r="11" fill="#ffbe99"/><circle cx="96" cy="60" r="2" fill="#170800"/><circle cx="101" cy="60" r="2" fill="#170800"/><circle cx="80" cy="52" r="3" fill="#170800"/><path d="M38 36l6 10-12 2z" fill="#ffbe99"/><rect x="50" y="34" width="18" height="5" rx="2.5" fill="#170800"/><rect x="30" y="90" width="10" height="16" rx="4" fill="#ffbe99"/><rect x="72" y="90" width="10" height="16" rx="4" fill="#ffbe99"/></svg>`
+};
+
+/* ---------- tips ---------- */
+const TIPS = {
+ year:['Which tax year?','A tax year runs from 6 April to 5 April. Most people filing now are doing 2025 to 2026, which must be filed online and paid by 31 January 2027.'],
+ region:['Where you live','If your main home is in Scotland you pay Scottish income tax, which has more bands. National Insurance is the same across the UK. Wales currently has the same rates as England.'],
+ spa:['State Pension age','If you were already over State Pension age on 6 April at the start of the tax year, you pay no Class 4 National Insurance that year. Income tax is still due.'],
+ turnover:['Takings, fees and sales','All the money your business received in the tax year: sales, fees, commission and tips. On the cash basis you count money when it actually reaches you, not when you send the invoice. Leave out VAT if you are VAT registered on the standard scheme.'],
+ otherBiz:['Other business income','Money the business received that is not from sales, such as grants, insurance pay-outs for lost income, or the value of goods you took for personal use.'],
+ expMethod:['How to claim expenses','HMRC lets you list expenses by type, or, if your turnover is under £90,000, give just one total figure. Or you can take £1,000 off your income as the trading allowance instead of claiming any expenses. Your result will tell you if the allowance would be better.'],
+ expTotalOnly:['Total expenses','All your allowable business expenses added together, the same single figure HMRC accepts on the short form when turnover is under £90,000. Keep your records of what makes up the total.'],
+ cash:['Cash basis','Since April 2024 the cash basis is the default for sole traders: income counts when you receive it, and expenses when you pay them.'],
+ goods:['Stock and materials','Stock you sell on, raw materials and direct costs of what you sell, counted when you pay for them.'],
+ subcon:['Construction subcontractors','Only for contractors in the Construction Industry Scheme: the gross amount you paid subcontractors, before CIS deductions.'],
+ wages:['Staff costs','Wages, bonuses, employer pension and employer National Insurance for staff. Not your own drawings.'],
+ travel:['Travel','Train, bus and air fares, hotels, parking and tolls on business trips. If you claim mileage for a vehicle, do not include its fuel, insurance or repairs here. Ordinary commuting to a regular workplace is not allowed.'],
+ premisesExp:['Rent, rates, power and insurance','Rent and business rates for business premises, heat and light, water and business insurance. For working from home or living at your premises, use the questions on the next step instead.'],
+ repairs:['Repairs','Repairs to business property and equipment. Improvements to a building are not allowed.'],
+ office:['Phone, internet and office','Business share of phone and broadband, postage, stationery, printing and software. Phone and internet are not covered by the working from home flat rate.'],
+ advertising:['Advertising','Adverts, website costs, business cards and marketing. Client entertaining is not allowed.'],
+ interest:['Bank charges and interest','Bank, card and payment processing charges, and interest on business loans. On the cash basis, loan interest is capped at £500 a year unless the loan paid for something you can claim.'],
+ legal:['Accountancy and legal','Accountant, bookkeeper and solicitor fees for the business. Fines are not allowed.'],
+ equipment:['Equipment and tools','On the cash basis you deduct the full cost of tools, computers and furniture in the year you pay. Not cars, land or buildings.'],
+ other:['Other expenses','Anything else wholly for the business, such as uniforms or protective clothing, trade subscriptions and training to update your skills. Everyday clothing is not allowed.'],
+ carCA:['Capital allowances on a car','Only if you bought a car for the business and do not claim mileage for it. The allowance depends on its CO2 emissions.'],
+ hasCar:['Mileage','Instead of real running costs, claim 45p a mile for the first 10,000 business miles in a car or van and 25p after that, or 24p a mile on a motorcycle. It covers fuel, insurance, servicing, repairs and road tax. Once you use it for a vehicle, keep using it for that vehicle.'],
+ hasHome:['Working from home','A flat amount for each month you worked at least 25 hours at home: £10 for 25 to 50 hours, £18 for 51 to 100 and £26 for 101 or more. Claim phone and internet separately.'],
+ hasPrem:['Living at your business premises','For guest houses, B&Bs and care homes that are also your home. Enter all the running costs, and a flat amount for private use is taken off: £350 a month for 1 person, £500 for 2, £650 for 3 or more.'],
+ hasJob:['Job or pension','Pay from a job or a pension uses up your Personal Allowance and lower tax bands first. It has no Class 4 National Insurance on it. Use the figures from your P60.'],
+ hasCIS:['CIS deductions','If you are a construction subcontractor, contractors take 20% or 30% off your payments. That tax counts towards your bill. Enter your takings before these deductions.'],
+ hasPension:['Pension payments','What you paid into a personal or stakeholder pension. Your provider adds basic rate relief, and the gross amount widens your basic rate band, which saves tax if you pay higher rate.'],
+ hasGift:['Gift Aid','Donations to charity under Gift Aid widen your basic rate band by the grossed-up amount, which helps higher rate payers.'],
+ hasPOA:['Payments on account','If HMRC asked you to pay towards this year in advance (usually in January and July), enter the total you paid. It is taken off what you owe.'],
+ voluntaryC2:['Voluntary Class 2','Class 2 is no longer charged. With profit below the Small Profits Threshold you do not get State Pension credits automatically, but you can pay Class 2 voluntarily to fill the year.'],
+ poa:['Payments on account','HMRC asks for these when your bill (income tax and Class 4, after tax taken at source) is over £1,000, unless at least 80% was already taken at source. Each is half of this year\'s bill, due 31 January and 31 July.']
+};
+const tb = k => `<button type="button" class="tipbtn" data-tip="${k}" aria-label="Tip: ${esc(TIPS[k][0])}" aria-expanded="false">?</button>`;
+
+/* ---------- building blocks ---------- */
+const val = k => state[k] === '' || state[k] == null ? '' : state[k];
+const moneyField = (k, label, o = {}) => `<div class="f"><label for="${k}">${label}${TIPS[k] && !o.noTip ? tb(k) : ''}</label><div class="box">${o.unit ? '' : '<span class="pre">£</span>'}<input id="${k}" data-k="${k}" type="number" inputmode="decimal" min="0" step="${o.pence ? '0.01' : '1'}" placeholder="0" value="${val(k)}">${o.unit ? `<span class="suf">${o.unit}</span>` : ''}</div>${o.hint ? `<p class="hint">${o.hint}</p>` : ''}</div>`;
+const yesNo = (k, question, body, hint) => `<div class="card"><div class="q"><h2>${question} ${TIPS[k] ? tb(k) : ''}</h2></div>${hint ? `<p class="hint" style="margin:-8px 0 14px">${hint}</p>` : ''}
+ <div class="yn" role="radiogroup" aria-label="${esc(question)}"><label><input type="radio" name="${k}" value="yes"${state[k] === 'yes' ? ' checked' : ''}><span>Yes</span></label><label><input type="radio" name="${k}" value="no"${state[k] === 'no' ? ' checked' : ''}><span>No</span></label></div>
+ ${body ? `<div class="reveal" data-for="${k}"${state[k] === 'yes' ? '' : ' hidden'}>${body}</div>` : ''}</div>`;
+const tiles = (k, opts) => `<div class="tiles" role="radiogroup">${opts.map(o => `<label class="tile"><input type="radio" name="${k}" value="${o[0]}"${String(state[k]) === String(o[0]) ? ' checked' : ''}><b>${o[1]}</b>${o[2] ? `<span>${o[2]}</span>` : ''}</label>`).join('')}</div>`;
+
+const EXP = [['goods','Stock and materials'],['subcon','Construction subcontractors'],['wages','Staff costs'],['travel','Travel and parking','not vehicle running costs if you claim mileage'],['premisesExp','Rent, rates, power and insurance'],['repairs','Repairs and maintenance'],['office','Phone, internet, software and office'],['advertising','Advertising and marketing'],['interest','Bank charges and loan interest'],['legal','Accountancy and legal fees'],['equipment','Equipment and tools','not cars'],['other','Other allowable expenses'],['carCA','Capital allowances on a car','only if you do not claim mileage for it']];
+const needsC2 = () => C.calculate(effective()).belowSPT;
+const Yr = () => C.YEARS[state.year];
+
+/* ---------- steps: title, lead, art, body ---------- */
+const STEPS = [
+ {name:'Tax year', art:'year', title:() => "Let's work out your tax bill", lead:() => 'A few quick questions about your self-employment. Tap any ? for help along the way.',
+  valid:() => state.region && state.spa, body:() => `
+   <div class="card"><div class="q"><h2>Which tax year? ${tb('year')}</h2></div>${tiles('year', Object.keys(C.YEARS).map(k => [k, C.YEARS[k].label, `File and pay by ${C.YEARS[k].deadline}`]))}</div>
+   <div class="card"><div class="q"><h2>Where do you live? ${tb('region')}</h2></div>${tiles('region', [['ruk','England, Wales or Northern Ireland'],['scot','Scotland']])}</div>
+   ${yesNo('spa', `Were you over State Pension age on ${Yr().start}?`)}`},
+ {name:'Income', art:'income', title:() => 'What did your business earn?', lead:() => `Money that reached you between ${Yr().start} and ${Yr().end}.`,
+  valid:() => true, body:() => `<div class="card"><div class="grid">${moneyField('turnover','Takings, fees and sales')}${moneyField('otherBiz','Other business income')}</div><div id="incNote"></div></div>`},
+ {name:'Expenses', art:'expenses', title:() => 'What did you spend on the business?', lead:() => 'Only costs wholly for your business, counted when you paid them.',
+  valid:() => !!state.expMethod, body:() => `
+   <div class="card"><div class="q"><h2>How do you want to claim? ${tb('expMethod')}</h2></div>${tiles('expMethod', [['actual','List them by type','Like the full HMRC form'],['total','Enter one total','Allowed if turnover is under £90,000'],['allowance','£1,000 trading allowance','Instead of any expenses']])}<div id="methodNote"></div></div>
+   <div class="card" id="expOne"${state.expMethod === 'total' ? '' : ' hidden'}><div class="grid">${moneyField('expTotalOnly','Total allowable expenses',{hint:'Leave out mileage, working from home and living at premises: you can add those flat rates on the next step.'})}</div></div>
+   <div class="card" id="expList"${state.expMethod === 'actual' ? '' : ' hidden'}><div class="q"><h2>Your expenses ${tb('cash')}</h2></div><p class="hint" style="margin-top:-8px">Leave anything that doesn't apply blank. Mileage and working from home come next.</p><div class="rows" style="margin-top:8px">${EXP.map(e => `<div class="row"><div class="l"><label for="${e[0]}">${e[1]}</label> ${tb(e[0])}${e[2] ? `<small>${e[2]}</small>` : ''}</div><div class="box"><span class="pre">£</span><input id="${e[0]}" data-k="${e[0]}" type="number" inputmode="decimal" min="0" step="1" placeholder="0" value="${val(e[0])}"></div></div>`).join('')}</div><div class="subtotal"><span>Total expenses</span><span id="expTotal"></span></div></div>`},
+ {name:'Flat rates', art:'flat', title:() => 'Mileage, home and premises', lead:() => 'HMRC lets you claim these at flat rates instead of working out the real costs.',
+  skip:() => state.expMethod === 'allowance', valid:() => state.hasCar && state.hasHome && state.hasPrem, body:() => `
+   ${yesNo('hasCar','Did you drive for the business?', `<div class="grid">${moneyField('carMiles','Car or van',{unit:'miles'})}${moneyField('bikeMiles','Motorcycle',{unit:'miles'})}</div><div id="carNote"></div>`, 'In your own car, van or motorcycle, claiming by the mile.')}
+   ${yesNo('hasHome','Did you work from home?', `<p class="hint" style="margin:0 0 12px">How many months did you work each number of hours at home? Months under 25 hours don't count.</p><div class="grid">${moneyField('home1','25 to 50 hours',{unit:'months'})}${moneyField('home2','51 to 100 hours',{unit:'months'})}${moneyField('home3','101 hours or more',{unit:'months'})}</div><div id="homeNote"></div>`, 'At least 25 hours a month on the business at home.')}
+   ${yesNo('hasPrem','Do you live at your business premises?', `<div class="grid">${moneyField('premCosts','All premises running costs',{hint:'Including your personal share. Not also under rent and rates.'})}<div class="f"><label for="premPeople">People living there</label><div class="box"><select id="premPeople" data-k="premPeople">${[[1,'1 person'],[2,'2 people'],[3,'3 or more']].map(o => `<option value="${o[0]}"${Number(state.premPeople) === o[0] ? ' selected' : ''}>${o[1]}</option>`).join('')}</select></div></div>${moneyField('premMonths','Months you lived there',{unit:'months'})}</div><div id="premNote"></div>`, 'Such as a guest house, B&B or care home.')}`},
+ {name:'Other income', art:'other', title:() => 'Any other income or tax paid?', lead:() => 'This decides which tax bands your profit falls into.',
+  valid:() => state.hasJob && state.hasCIS, body:() => `
+   ${yesNo('hasJob','Did you also have a job or a pension?', `<div class="grid">${moneyField('employment','Total pay before tax',{hint:'From your P60'})}${moneyField('paye','Tax taken off',{pence:true,hint:'From your P60'})}</div>`)}
+   ${yesNo('hasCIS','Did contractors take CIS tax off your payments?', `<div class="grid">${moneyField('cis','Total CIS deducted',{pence:true,hint:'From your CIS statements'})}</div>`)}`},
+ {name:'Pension', art:'reliefs', title:() => 'Pensions, donations and payments', lead:() => 'Nearly there. These can lower what you still have to pay.',
+  valid:() => state.hasPension && state.hasGift && state.hasPOA && (!needsC2() || state.voluntaryC2), body:() => `
+   ${yesNo('hasPension','Did you pay into a personal pension?', `<div class="grid">${moneyField('pensionNet','Amount you paid',{hint:'What left your bank, before the relief your provider adds'})}</div>`)}
+   ${yesNo('hasGift','Did you give to charity with Gift Aid?', `<div class="grid">${moneyField('giftAid','Amount you gave')}</div>`)}
+   ${yesNo('hasPOA','Have you already made payments on account for this year?', `<div class="grid">${moneyField('poaMade','Total paid so far',{pence:true})}</div>`)}
+   ${needsC2() ? yesNo('voluntaryC2', 'Do you want to pay voluntary Class 2 National Insurance?', '', `Your profit is below ${money(Yr().spt)}, so this year won't count towards your State Pension unless you pay £${Yr().c2week.toFixed(2)} a week (${m2(52 * Yr().c2week)} for the year).`) : ''}`},
+ {name:'Result', valid:() => true}
+];
+const LAST = STEPS.length - 1;
+const visible = () => STEPS.map((s, i) => i).filter(i => !(STEPS[i].skip && STEPS[i].skip()));
+const firstInvalid = () => visible().find(i => i < LAST && !STEPS[i].valid());
+
+/* ---------- result ---------- */
+const RATECOL = ['light-dark(#f0e9e1,#2a2a30)','#ffd95c','#ffc21a','#ff9a3d','#ff6a2a','#e8430f','#b92f00'];
+const row = (l, v, c) => `<tr${c ? ` class="${c}"` : ''}><td>${l}</td><td>${v}</td></tr>`;
+let lastResult = null;
+function resultHead(r) {
+  const Y = r.year, tot = r.totalIncome || 1;
+  const parts = [['Income tax', r.incomeTax, '#170800'], ['National Insurance', r.class4 + r.class2, '#ffd95c'], ['You keep', Math.max(0, r.takeHome), '#fff']];
+  return `<div class="head"><div class="tx"><p class="lead">${r.owedForYear < 0 ? 'You have overpaid' : 'Your tax and National Insurance'} for ${Y.label}</p>
+   <h1 class="big" tabindex="-1">${m2(Math.abs(r.owedForYear))}</h1>
+   <p class="paynow">${r.repayment ? `HMRC should repay you <b>${m2(r.repayment)}</b>.` : `Pay <b>${m2(r.januaryTotal)}</b> by ${Y.deadline}${r.poa ? `, then <b>${m2(r.poa)}</b> by ${Y.poa2}` : ''}.`}</p>
+   ${r.totalIncome ? `<div class="split" aria-hidden="true">${parts.map(p => `<div style="width:${p[1] / tot * 100}%;background:${p[2]}"></div>`).join('')}</div><div class="legend">${parts.map(p => `<span><i style="background:${p[2]}"></i>${p[0]} ${money(p[1])}</span>`).join('')}</div>` : ''}</div></div>`;
+}
+function resultBody(r) {
+  const Y = r.year, scot = state.region === 'scot';
+  const max = Math.max(60000, Math.ceil(r.totalIncome * 1.2 / 10000) * 10000);
+  const segs = [{name: 'Personal Allowance', rate: 0, w: r.pa}];
+  r.bands.forEach(b => { const w = Math.min(b.to, max) - Math.min(b.from, max); if (w > 0) segs.push({name: b.name, rate: b.rate, w}); });
+  let used = 0;
+  const track = segs.map((s, i) => { const w = Math.max(0, Math.min(s.w, max - used)); used += w; return w ? `<div class="seg" title="${s.name} ${pct(s.rate)}" style="width:${w / max * 100}%;background:${RATECOL[i] || RATECOL[6]};color:${i > 4 ? '#fff' : (i ? '#170800' : 'var(--ink)')}">${pct(s.rate)}</div>` : ''; }).join('');
+  const ticks = []; for (let v = 0; v <= max; v += max <= 100000 ? 20000 : 50000) ticks.push(`<span style="left:${v / max * 100}%">${v ? '£' + v / 1000 + 'k' : '£0'}</span>`);
+
+  let t = row('Business income', money(r.income)) + row(r.useAllowance ? 'Less trading allowance' : 'Less allowable expenses', money(-r.totalExpenses)) + row(r.loss ? 'Loss from self-employment' : 'Profit from self-employment', money(r.profit), 'sum');
+  if (r.employment) t += row('Pay from employment or pension', money(r.employment));
+  t += row('Total income received', money(r.totalIncome)) + row(r.paReduced ? 'Less Personal Allowance (reduced over £100,000)' : 'Less Personal Allowance', money(-Math.min(r.pa, r.totalIncome))) + row('Total income on which tax is due', money(r.taxable), 'sum');
+  t += row(scot ? 'Income tax (Scottish rates)' : 'Income tax', '', 'head');
+  const banded = r.bands.filter(b => b.amount);
+  if (!banded.length) t += row('No income tax to pay', m2(0), 'ind');
+  banded.forEach(b => t += row(`${b.name}: ${money(b.amount)} × ${pct(b.rate)}`, m2(b.tax), 'ind'));
+  if (r.bandExtension) t += row(`Band widened by ${money(r.bandExtension)} for pension and Gift Aid`, '', 'ind');
+  t += row('Total income tax', m2(r.incomeTax), 'sum') + row('National Insurance', '', 'head');
+  if (r.spa) t += row('Over State Pension age: no Class 4', m2(0), 'ind');
+  else {
+    t += row(`Class 4: ${money(r.c4mainAmt)} × ${pct(Y.c4main)}`, m2(r.c4main), 'ind');
+    if (r.c4addAmt) t += row(`Class 4: ${money(r.c4addAmt)} × ${pct(Y.c4add)}`, m2(r.c4add), 'ind');
+    t += row(r.class2 ? `Voluntary Class 2: 52 weeks × £${Y.c2week.toFixed(2)}` : 'Class 2', m2(r.class2), 'ind');
+  }
+  t += row('Income tax and NI due', m2(r.taxAndNI), 'sum');
+  if (r.paye) t += row('Less tax deducted through PAYE', m2(-r.paye));
+  if (r.cis) t += row('Less CIS deductions', m2(-r.cis));
+  t += row(r.owedForYear < 0 ? 'Overpaid for this year' : 'Owed for this year', m2(r.owedForYear), 'big');
+
+  let pay = '';
+  if (r.poaMade) pay += `<li><span>Payments on account already made<span class="d">towards ${Y.label}</span></span><b>${m2(r.poaMade)}</b></li>`;
+  if (r.repayment) pay += `<li><span>Repayment due to you</span><b>${m2(r.repayment)}</b></li>`;
+  else if (r.poa) pay += `<li class="due"><span>Pay by ${Y.deadline}<span class="d">${m2(r.balancing)} for ${Y.label} + ${m2(r.poa)} first payment on account</span></span><b>${m2(r.januaryTotal)}</b></li><li><span>Pay by ${Y.poa2}<span class="d">Second payment on account for ${Y.nextYear}</span></span><b>${m2(r.poa)}</b></li>`;
+  else pay += `<li class="due"><span>Pay by ${Y.deadline}<span class="d">Balancing payment for ${Y.label}</span></span><b>${m2(r.balancing)}</b></li>`;
+
+  const notes = [];
+  if (r.allowanceBetter && !r.useAllowance && r.income) notes.push(`The £1,000 trading allowance is bigger than your expenses of ${money(r.actualTotal)}. Switching to it would lower your bill.`);
+  if (!r.allowanceBetter && r.useAllowance && r.income) notes.push(`Your expenses of ${money(r.actualTotal)} are bigger than the trading allowance. Claiming them would lower your bill.`);
+  if (r.loss) notes.push(`You made a loss of ${money(r.loss)}. You may be able to set it against other income or carry it forward; this calculator does not do that.`);
+  if (r.mtdLater) notes.push(`Keep an eye on Making Tax Digital: if your self-employment and property income is over £20,000 in 2026 to 2027, you will need to start from 6 April 2028.`);
+  if (r.class2Credited) notes.push(`Your profit is over ${money(Y.spt)}, so this year counts towards your State Pension without paying Class 2.`);
+  r.warnings.forEach(w => notes.push(w));
+
+  return `<div class="kpis"><div class="kpi"><small>Profit</small><b>${money(r.profit)}</b></div><div class="kpi t"><small>Income tax</small><b>${m2(r.incomeTax)}</b></div><div class="kpi n"><small>National Insurance</small><b>${m2(r.class4 + r.class2)}</b></div><div class="kpi k"><small>You keep</small><b>${r.totalIncome ? pct(1 - r.effectiveRate) : '–'}</b></div></div>
+  <div class="cols"><div>
+   ${r.mtd ? `<div class="card mtdcard"><h2>Making Tax Digital applies to you</h2><p style="margin-top:6px">Your qualifying income of <b>${money(r.income)}</b> for ${Y.label} is over £${r.mtd.threshold.toLocaleString('en-GB')}, so you need to keep digital records and send quarterly updates from <b>6 April ${r.mtd.start}</b>.</p><button type="button" class="btn go" id="openMtd">See your sign-up plan and checklist</button></div>` : ''}
+   <div class="card"><h2>What to pay and when</h2><ul class="pay">${pay}</ul>
+    ${r.poa ? `<p class="hint" style="margin-top:12px">Payments on account are advance payments towards next year, each half of ${m2(r.relevant)}. ${tb('poa')}</p>` : `<p class="hint" style="margin-top:12px">No payments on account needed for next year.</p>`}</div>
+   ${notes.length ? `<div class="card"><h2>Worth knowing</h2>${notes.map(n => `<div class="note">${esc(n)}</div>`).join('')}</div>` : ''}
+   <div class="card"><h2>Where your income sits</h2><p class="hint">Tax bands for ${scot ? 'Scotland' : 'England, Wales and Northern Ireland'}. The dark line is your income.</p>
+    <div class="scale"><div class="track">${track}<div class="pin" style="left:calc(${Math.min(r.totalIncome, max) / max * 100}% - 2px)"></div></div><div class="ticks">${ticks.join('')}</div></div></div>
+   <div class="card"><h2>Change your answers</h2><div class="edits">${visible().filter(i => i < LAST).map(i => `<button type="button" class="link" data-go="${i}">${STEPS[i].name}</button>`).join('')}</div>
+    <div style="display:flex;flex-wrap:wrap;gap:10px;margin-top:16px"><button type="button" class="btn" id="copy">Copy summary</button><button type="button" class="btn" id="restart">Start again</button></div></div>
+  </div><div>
+   <div class="card"><h2>Your tax calculation</h2><p class="hint">Tax year ${Y.start} to ${Y.end}${scot ? ', Scottish taxpayer' : ''}</p><table><tbody>${t}</tbody></table></div>
+   <details class="card"><summary>What this calculator assumes</summary><ul class="small">
+    <li>You are a UK resident sole trader on the cash basis, with your accounts matching the tax year.</li>
+    <li>Other income is from a job or pension only. Savings, dividends, rental income, capital gains, student loans, the High Income Child Benefit Charge and Marriage Allowance are not included.</li>
+    <li>Losses are not set against other income or carried back or forward.</li>
+    <li>Pension payments are to a personal pension with relief at source. Pension and Gift Aid widen the basic rate band (in Scotland, every band above starter) and reduce income for the Personal Allowance taper.</li>
+    <li>The 10,000-mile limit for 45p is applied to car and van miles together. Voluntary Class 2 is 52 weeks.</li>
+    <li>Rates checked against GOV.UK in December 2026. This is an estimate, not tax advice; HMRC's own calculation when you file is the final figure.</li>
+   </ul><p class="hint" style="margin-top:10px">Sources: <a href="https://www.gov.uk/income-tax-rates" target="_blank" rel="noopener">Income Tax rates</a> · <a href="https://www.gov.uk/scottish-income-tax" target="_blank" rel="noopener">Scottish Income Tax</a> · <a href="https://www.gov.uk/self-employed-national-insurance-rates" target="_blank" rel="noopener">Self-employed NI</a> · <a href="https://www.gov.uk/simpler-income-tax-simplified-expenses" target="_blank" rel="noopener">Simplified expenses</a>. Your answers are saved only on this device.</p></details>
+  </div></div>`;
+}
+
+/* ---------- Making Tax Digital guide ---------- */
+const MONTHS = ['January','February','March','April','May','June','July','August','September','October','November','December'];
+const dstr = d => `${d.getDate()} ${MONTHS[d.getMonth()]} ${d.getFullYear()}`;
+const isPast = d => { const t = new Date(); t.setHours(0, 0, 0, 0); return d < t; };
+ART.mtd = `<svg viewBox="0 0 120 120" aria-hidden="true"><ellipse cx="60" cy="112" rx="34" ry="5" fill="#170800" opacity=".15"/><rect x="30" y="8" width="60" height="100" rx="12" fill="#170800"/><rect x="35" y="18" width="50" height="78" rx="6" fill="#fff"/><rect x="42" y="64" width="8" height="24" rx="2" fill="#ffc21a"/><rect x="54" y="54" width="8" height="34" rx="2" fill="#ffc21a"/><rect x="66" y="42" width="8" height="46" rx="2" fill="#ff5a1f"/><path d="M60 24l12 12h-7v8h-10v-8h-7z" fill="#170800"/><rect x="52" y="100" width="16" height="3" rx="1.5" fill="#4a3f38"/></svg>`;
+const MTD_CHECKS = S => [
+ ['sa', 'Check you are registered for Self Assessment', 'Have your Unique Taxpayer Reference (UTR) to hand. It is on past HMRC letters and in your online account.'],
+ ['ret', 'File the tax return HMRC uses to decide', 'Keep filing on time. You also need to have sent a return in the last 2 years to sign up.'],
+ ['ex', 'Check whether you can get an exemption', 'For example if age, disability or where you live means you cannot use computers. Until HMRC agrees, you must follow the rules.'],
+ ['sw', 'Choose software that works with Making Tax Digital', 'Use HMRC\'s software finder. Some products are free, and bridging software can link a spreadsheet.'],
+ ['gg', 'Find your Government Gateway user ID and password', 'The same sign-in you use for your Self Assessment online account.'],
+ ['ag', 'Decide whether an accountant will act for you', 'If so, they can sign you up and you will need to authorise them.'],
+ ['id', 'Make sure you can prove your identity', 'Have your passport or driving licence and a smartphone ready for HMRC\'s identity check.'],
+ ['su', 'Sign up for Making Tax Digital for Income Tax', `Follow the steps above before 6 April ${S}. If HMRC signs you up first, sign in and confirm your income sources instead.`],
+ ['au', 'Connect your software to your HMRC account', 'Authorise it so it can send your quarterly updates and tax return.'],
+ ['pd', 'Choose standard or calendar update periods', 'Standard quarters end on 5 July, 5 October, 5 January and 5 April. Calendar quarters end on the last day of June, September, December and March.'],
+ ['dr', `Keep digital records from 6 April ${S}`, 'Record each sale and expense in your software as you go: date, amount and category.'],
+ ['cal', 'Put every deadline in your calendar', 'The dates are listed above.'],
+ ['bank', 'Consider a separate business bank account', 'Not required, but it makes digital records much easier to keep.']
+];
+function mtdView(r) {
+  const S = r.mtd.start, Y = r.year;
+  const late = isPast(new Date(S, 3, 6));
+  const items = [
+    [new Date(+Y.deadline.slice(-4), 0, 31), `File your ${Y.label} tax return`, `HMRC checks your qualifying income on this return. Yours is ${money(r.income)}, over £${r.mtd.threshold.toLocaleString('en-GB')}.`],
+    [null, 'HMRC writes to you', 'Usually after you file. If no letter comes you are still responsible for signing up.', 'After you file'],
+    [new Date(S, 3, 5), 'Sign up and get software ready', 'Sign up, connect your software and decide on update periods.', `By 5 April ${S}`],
+    [new Date(S, 3, 6), 'Making Tax Digital starts', 'Keep digital records of all business income and expenses from today.', null, 'key'],
+    [new Date(S, 7, 7), 'First quarterly update', `Covers 6 April to 5 July ${S}.`],
+    [new Date(S, 10, 7), 'Second quarterly update', `Covers 6 April to 5 October ${S}, so far this year.`],
+    [new Date(S + 1, 0, 31), `File your ${S - 1} to ${S} tax return`, 'Your last return the usual way, and pay any tax due.'],
+    [new Date(S + 1, 1, 7), 'Third quarterly update', `Covers 6 April ${S} to 5 January ${S + 1}.`],
+    [new Date(S + 1, 4, 7), 'Fourth quarterly update', `Covers the whole tax year to 5 April ${S + 1}.`],
+    [new Date(S + 2, 0, 31), `File your ${S} to ${S + 1} tax return through your software`, 'Check your figures, make any adjustments, submit and pay the balance.', null, 'key']
+  ];
+  const checks = MTD_CHECKS(S), done = checks.filter(c => state.mtdChecks && state.mtdChecks[c[0]]).length;
+  const head = `<div class="head screen"><div class="tx"><h1 tabindex="-1">Making Tax Digital starts ${late ? 'for you on' : 'on'} 6 April ${S}</h1><p class="lead">${late ? 'This date has passed, but you can still sign up now and catch up on your records and updates.' : 'You will keep digital records and send HMRC a short update every three months. Here is what to do and when.'}</p></div>${ART.mtd}</div>`;
+  const body = `<div class="w screen">
+   <div class="card"><h2>Why this applies to you</h2><p style="margin-top:8px">HMRC uses your <b>qualifying income</b>: your self-employment and property income added together, before expenses. Pay from a job, pensions and dividends do not count. You entered ${money(r.income)} for ${Y.label}, which is over £${r.mtd.threshold.toLocaleString('en-GB')}.</p>
+    <p class="hint">If you also have rental income, add it to check. The threshold is £50,000 from April 2026, £30,000 from April 2027 and £20,000 from April 2028.</p></div>
+   <div class="card"><h2>How to sign up, step by step</h2><p class="hint">Allow about 15 to 30 minutes. You sign up once; after that everything goes through your software.</p>
+    <div class="need"><b>Have these ready before you start</b><ul>
+     <li>The user ID and password you got when you registered for Self Assessment (your Government Gateway sign-in)</li>
+     <li>Your mobile phone, in case HMRC asks you to prove your identity</li>
+     <li>Your current passport or driving licence</li>
+     <li>Your business name, as it appears on your invoices (or your own name if you don't use one)</li>
+     <li>Your business address and what your business does</li>
+     <li>The date your business started, if it was within the last 2 tax years</li>
+     <li>Details of any rental property income, as that is signed up too</li>
+    </ul></div>
+    <ol class="how">
+     <li><b>Check you can sign up</b><span class="x">You must be registered for Self Assessment and have sent a tax return in the last 2 years. If you are new to self-employment, register for Self Assessment first and file a return.</span></li>
+     <li><b>Check whether you are exempt</b><span class="x">If age, disability, where you live or another reason means you cannot use computers or the internet, apply for an exemption instead of signing up. You must keep following the rules until HMRC agrees.</span></li>
+     <li><b>Choose your software first</b><span class="x">Pick a product from HMRC's list that suits how you work: full bookkeeping software, or bridging software that sends figures from a spreadsheet. Many offer a free trial. You will need it to send updates soon after you sign up.</span></li>
+     <li><b>Go to the sign-up page on GOV.UK and select Sign up now</b><span class="x">Sign in with your Self Assessment user ID and password.</span></li>
+     <li><b>Prove your identity if asked</b><span class="x">HMRC may ask you to use an app on your mobile phone to scan your passport or driving licence. The option to answer security questions instead was removed in October 2026. If you cannot do this, contact HMRC for help.</span></li>
+     <li><b>Check your income sources</b><span class="x">Confirm the self-employment and property income HMRC holds for you. Add anything missing, with its name, address, trade and start date, and tell them about any source that has stopped.</span></li>
+     <li><b>Choose the tax year you start</b><span class="x">You can join for the current tax year or the next one. If you join part-way through a year, your software will need to send any quarterly updates already due for that year.</span></li>
+     <li><b>Finish and keep your confirmation</b><span class="x">Make a note or screenshot of what the service tells you at the end, and watch for a message from HMRC.</span></li>
+     <li><b>Connect your software to HMRC</b><span class="x">In your software, choose the option to connect to HMRC. It takes you to an HMRC page where you sign in with the same user ID and give the software permission to send updates for you.</span></li>
+     <li><b>Start your digital records</b><span class="x">Enter your income and expenses in the software from 6 April of your start year, or catch up from that date if you joined late. Then send each quarterly update from the software by its deadline.</span></li>
+    </ol>
+    <div class="note"><b>Using an accountant?</b> They can sign you up instead, through their own agent services account. You will need to authorise them, and they can then send updates for you.</div>
+    <div class="note"><b>Already signed up by HMRC?</b> From September 2026 HMRC has been signing up people who should have joined from April 2026. If that is you, sign in to your HMRC online account, select Making Tax Digital for Income Tax, confirm your income sources, get software and catch up on any overdue updates.</div>
+    <a class="btn go full" href="https://www.gov.uk/guidance/sign-up-for-making-tax-digital-for-income-tax" target="_blank" rel="noopener">Open the GOV.UK sign-up page</a></div>
+   <div class="card"><h2>Your dates</h2><ol class="tl">${items.map(i => `<li class="${i[0] && isPast(i[0]) ? 'past ' : ''}${i[4] || ''}"><span class="dt">${i[3] || dstr(i[0])}</span><b>${i[1]}</b><span class="x">${i[2]}</span></li>`).join('')}</ol>
+    <p class="hint">Updates can also be sent up to 10 days early. Each one is a year-to-date total of your income and expenses by category, sent from your software. You still send one if nothing happened that quarter.</p></div>
+   <div class="card"><h2>Your checklist</h2><p class="hint"><span id="mtdCount">${done} of ${checks.length}</span> done. Ticks are saved on this device.</p><div class="meter"><i id="mtdMeter" style="width:${done / checks.length * 100}%"></i></div>
+    <ul class="chk">${checks.map(c => `<li><label><input type="checkbox" data-mtd="${c[0]}"${state.mtdChecks && state.mtdChecks[c[0]] ? ' checked' : ''}><span><b>${c[1]}</b><span class="x">${c[2]}</span></span></label></li>`).join('')}</ul></div>
+   <div class="card"><h2>Penalties</h2><ul class="small" style="color:var(--ink);font-size:15px">
+    <li>In your first year (${S} to ${S + 1}) there are no penalty points for late quarterly updates, but you must send them all before your tax return.</li>
+    <li>After that, each missed quarterly update or tax return deadline gets 1 point. At 4 points you pay a £200 penalty, and another £200 for each further missed deadline.</li>
+    <li>Late payment penalties and interest work as they do now, with extra time to pay in your first year.</li></ul></div>
+   <div class="card"><h2>Official guidance</h2><div class="links">
+    <a href="https://www.gov.uk/guidance/sign-up-for-making-tax-digital-for-income-tax" target="_blank" rel="noopener">Sign up for Making Tax Digital for Income Tax</a>
+    <a href="https://www.gov.uk/guidance/check-if-youre-eligible-for-making-tax-digital-for-income-tax" target="_blank" rel="noopener">Check if you need to use it, and exemptions</a>
+    <a href="https://www.gov.uk/government/collections/making-tax-digital-for-income-tax-for-businesses-step-by-step" target="_blank" rel="noopener">Step by step guide for sole traders</a>
+    <a href="https://www.gov.uk/guidance/find-software-that-works-with-making-tax-digital-for-income-tax" target="_blank" rel="noopener">Find software that works with it</a>
+    <a href="https://www.gov.uk/guidance/use-making-tax-digital-for-income-tax/send-quarterly-updates" target="_blank" rel="noopener">Quarterly updates and deadlines</a>
+    <a href="https://www.gov.uk/guidance/penalties-for-making-tax-digital-for-income-tax" target="_blank" rel="noopener">Penalties</a>
+    <a href="https://www.gov.uk/guidance/check-what-to-do-if-hmrc-has-signed-you-up-for-making-tax-digital-for-income-tax" target="_blank" rel="noopener">If HMRC has signed you up</a></div>
+    <p class="hint" style="margin-top:12px">Checked against GOV.UK in December 2026.</p></div>
+  </div>`;
+  return {head, body, total: checks.length};
+}
+let inMTD = false;
+function showMTD() {
+  const r = C.calculate(effective()); if (!r.mtd) return;
+  inMTD = true; closeTip();
+  const v = mtdView(r);
+  $('head').innerHTML = v.head; $('main').innerHTML = v.body;
+  $('count').textContent = 'Making Tax Digital';
+  $('back').hidden = false; $('next').hidden = true;
+  window.scrollTo(0, 0); const h = $('head').querySelector('h1'); if (h) h.focus({preventScroll: true});
+}
+
+/* ---------- live notes inside steps ---------- */
+function liveNotes() {
+  const r = C.calculate(effective());
+  const set = (id, html) => { const el = $(id); if (el) el.innerHTML = html; };
+  set('expTotal', money(r.actualTotal - r.mileage - r.home - r.premAllowed));
+  set('carNote', r.mileage ? `<div class="note">You can claim <b>${m2(r.mileage)}</b> for mileage.</div>` : '');
+  set('homeNote', r.home ? `<div class="note">You can claim <b>${money(r.home)}</b> for working from home.</div>` : '');
+  set('premNote', r.premCosts ? `<div class="note">${money(r.premCosts)} less ${money(r.premPrivate)} private use: you can claim <b>${money(r.premAllowed)}</b>.</div>` : '');
+  set('incNote', r.income > 0 && r.income <= 1000 ? `<div class="note">Your income is £1,000 or less. With the trading allowance you may not need to report it at all.</div>` : '');
+  set('methodNote', state.expMethod === 'allowance' && r.income ? `<div class="note">You'll take <b>${money(r.allowanceValue)}</b> off your income instead of claiming expenses.</div>` : '');
+}
+
+/* ---------- navigation ---------- */
+let step = Math.min(Number(state.step) || 0, LAST);
+if (STEPS[step].skip && STEPS[step].skip()) step = 0;
+if (firstInvalid() !== undefined && step > firstInvalid()) step = firstInvalid();
+
+function drawProg() {
+  const vis = visible(), reach = firstInvalid();
+  $('prog').innerHTML = vis.map(j => `<button type="button" data-go="${j}" class="${j === step ? 'on' : (j < step ? 'done' : '')}"${reach !== undefined && j > reach ? ' disabled' : ''}${j === step ? ' aria-current="step"' : ''} aria-label="${STEPS[j].name}"><i></i><span>${STEPS[j].name}</span></button>`).join('');
+}
+function show(i, focus, keepScroll) {
+  const y = window.scrollY; inMTD = false;
+  step = i; state.step = i; save();
+  const vis = visible(), pos = vis.indexOf(i), last = i === LAST, S = STEPS[i];
+  document.body.classList.toggle('wide', last);
+  if (last) {
+    const r = C.calculate(effective()); lastResult = r;
+    $('head').innerHTML = resultHead(r);
+    $('main').innerHTML = `<div class="w screen">${resultBody(r)}</div>`;
+  } else {
+    $('head').innerHTML = `<div class="head screen"><div class="tx"><h1 tabindex="-1">${S.title()}</h1><p class="lead">${S.lead()}</p></div>${ART[S.art] || ''}</div>`;
+    $('main').innerHTML = `<div class="w screen">${S.body()}</div>`;
+  }
+  $('count').textContent = last ? 'Your result' : `Step ${pos + 1} of ${vis.length - 1}`;
+  drawProg();
+  $('back').hidden = pos === 0;
+  $('next').hidden = last;
+  $('next').textContent = vis[pos + 1] === LAST ? 'See my result' : 'Continue';
+  $('next').classList.toggle('go', vis[pos + 1] === LAST);
+  liveNotes(); updateNext();
+  window.scrollTo(0, keepScroll ? y : 0);
+  if (focus) { const h = $('head').querySelector('h1'); if (h) h.focus({preventScroll: true}); }
+}
+function updateNext() { $('next').disabled = step !== LAST && !STEPS[step].valid(); }
+function go(delta) {
+  if (inMTD) { closeTip(); return show(LAST, true); }
+  const vis = visible(), pos = vis.indexOf(step);
+  if (delta > 0 && !STEPS[step].valid()) return;
+  closeTip(); show(vis[Math.max(0, Math.min(vis.length - 1, pos + delta))], true);
+}
+function restart() {
+  state = Object.assign({}, BLANK, {year: state.year, region: state.region, mtdChecks: state.mtdChecks}); save(); closeTip(); show(0, true); toast('Answers cleared');
+}
+
+document.addEventListener('input', e => {
+  const t = e.target;
+  if (t.dataset.mtd) {
+    state.mtdChecks = Object.assign({}, state.mtdChecks, {[t.dataset.mtd]: t.checked}); save();
+    const all = document.querySelectorAll('[data-mtd]'), n = [...all].filter(x => x.checked).length;
+    $('mtdCount').textContent = `${n} of ${all.length}`; $('mtdMeter').style.width = (n / all.length * 100) + '%';
+    return;
+  }
+  const k = t.dataset.k || t.name;
+  if (!k || !(k in state)) return;
+  if (t.type === 'radio') state[k] = t.value;
+  else if (t.tagName === 'SELECT') state[k] = Number(t.value);
+  else state[k] = t.value === '' ? '' : Math.max(0, Number(t.value));
+  save();
+  if (t.type === 'radio') {
+    document.querySelectorAll(`.reveal[data-for="${k}"]`).forEach(el => el.hidden = t.value !== 'yes');
+    if (k === 'expMethod') { const l = $('expList'); if (l) l.hidden = t.value !== 'actual'; const o = $('expOne'); if (o) o.hidden = t.value !== 'total'; drawProg(); }
+    if (k === 'year') return show(step, false, true);
+  }
+  liveNotes(); updateNext(); drawProg();
+});
+$('next').addEventListener('click', () => go(1));
+$('back').addEventListener('click', () => go(-1));
+document.addEventListener('keydown', e => {
+  if (e.key === 'Enter' && e.target.tagName === 'INPUT' && e.target.type === 'number') { e.preventDefault(); if (!$('next').disabled && !$('next').hidden) go(1); }
+});
+
+/* ---------- tips and clicks ---------- */
+const tip = $('tip'); let tipBtn = null;
+function closeTip() { tip.hidden = true; if (tipBtn) { tipBtn.setAttribute('aria-expanded', 'false'); tipBtn = null; } }
+document.addEventListener('click', e => {
+  const g = e.target.closest('[data-go]');
+  if (g) { if (!g.disabled) { closeTip(); show(Number(g.dataset.go), true); } return; }
+  if (e.target.id === 'restart') return restart();
+  if (e.target.id === 'copy') return copySummary();
+  if (e.target.id === 'openMtd') return showMTD();
+  const b = e.target.closest('.tipbtn');
+  if (b) {
+    e.preventDefault(); e.stopPropagation();
+    if (tipBtn === b) return closeTip();
+    closeTip();
+    const t = TIPS[b.dataset.tip]; if (!t) return;
+    $('tipTitle').textContent = t[0]; $('tipText').textContent = t[1];
+    tip.hidden = false; tipBtn = b; b.setAttribute('aria-expanded', 'true');
+    const br = b.getBoundingClientRect(), cw = document.documentElement.clientWidth, w = Math.min(360, cw - 24);
+    tip.style.width = w + 'px';
+    tip.style.left = Math.max(12, Math.min(br.left + window.scrollX - 16, cw - w - 12)) + 'px';
+    tip.style.top = (br.bottom + window.scrollY + 8) + 'px';
+    $('tipClose').focus({preventScroll: true});
+    return;
+  }
+  if (!tip.hidden && !tip.contains(e.target)) closeTip();
+});
+$('tipClose').addEventListener('click', () => { const b = tipBtn; closeTip(); if (b) b.focus(); });
+document.addEventListener('keydown', e => { if (e.key === 'Escape' && !tip.hidden) { const b = tipBtn; closeTip(); if (b) b.focus(); } });
+
+function toast(m) { const t = $('toast'); t.textContent = m; t.hidden = false; clearTimeout(toast.t); toast.t = setTimeout(() => t.hidden = true, 2200); }
+async function copySummary() {
+  const r = lastResult, Y = r.year;
+  const lines = [`Self Assessment estimate, tax year ${Y.label}${state.region === 'scot' ? ' (Scottish taxpayer)' : ''}`,
+    `Business income: ${money(r.income)}`, `${r.useAllowance ? 'Trading allowance' : 'Allowable expenses'}: ${money(r.totalExpenses)}`, `Profit: ${money(r.profit)}`,
+    r.employment ? `Employment or pension income: ${money(r.employment)}` : '', `Personal Allowance: ${money(r.pa)}`, `Income tax: ${m2(r.incomeTax)}`, `Class 4 NI: ${m2(r.class4)}`,
+    r.class2 ? `Voluntary Class 2 NI: ${m2(r.class2)}` : '', r.deducted ? `Tax already deducted: ${m2(r.deducted)}` : '', `Owed for the year: ${m2(r.owedForYear)}`,
+    r.poa ? `Payments on account: ${m2(r.poa)} each, by ${Y.deadline} and ${Y.poa2}` : '',
+    r.repayment ? `Repayment due: ${m2(r.repayment)}` : `Total to pay by ${Y.deadline}: ${m2(r.januaryTotal)}`].filter(Boolean).join('\n');
+  try { await navigator.clipboard.writeText(lines); toast('Summary copied'); } catch (e) { toast('Copy was blocked by the browser'); }
+}
+
+show(step);
+try { if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {}); } catch (e) {}
+}
+</script>
+</body>
+</html>
