@@ -1,5 +1,5 @@
 // Offline cache for the Self-employed tax calculator. Bump VERSION when files change.
-const VERSION = 'sa-calc-v9';
+const VERSION = 'sa-calc-v10';
 const FILES = ['./', 'index.html', 'calc.js', 'manifest.webmanifest', 'icon.svg', 'icon-192.png', 'icon-512.png', 'icon-maskable-512.png'];
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(VERSION).then(c => c.addAll(FILES)).then(() => self.skipWaiting()));

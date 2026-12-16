@@ -184,6 +184,12 @@ tr.big td:last-child{color:light-dark(#c63d00,#ff8a55)}
 .how li::before{content:counter(h);position:absolute;left:0;top:-2px;width:32px;height:32px;border-radius:50%;background:var(--brand);color:var(--onbrand);display:grid;place-items:center;font-weight:800;font-size:15px}
 .how span.x{display:block;color:var(--muted);font-size:15px}
 a.btn.full{display:flex;align-items:center;justify-content:center;text-decoration:none;margin-top:14px;background:var(--brand);border-color:var(--brand);color:var(--onbrand)}
+.countdown{font-size:17px;margin:8px 0 0}.countdown b{font-size:34px;font-weight:800;color:var(--blueink);margin-right:4px}
+.scroll{overflow-x:auto;-webkit-overflow-scrolling:touch}table.cmp td button{white-space:nowrap}
+table.cmp td{white-space:nowrap;padding-right:0;padding-left:12px;text-align:right}table.cmp td:first-child{white-space:normal;padding-left:0;text-align:left}table.cmp thead td{border-bottom:2px solid var(--ink)}
+.boxes td:first-child{width:3.5em;color:var(--blueink)}
+.boxes table.else td:first-child{width:38%;padding-right:10px;font-weight:600}.boxes table.else td:last-child{white-space:normal;text-align:left}
+@media print{.band{background:#fff!important;color:#000;padding-bottom:10px}.band::before,.band::after,.head svg,.prog,.btn,.link,.edits,#tip,.nav{display:none!important}main{margin-top:0}.card{box-shadow:none;border:1px solid #ccc;break-inside:avoid}.cols{display:block}details.card{display:none}}
 .edits{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
 details.card summary{cursor:pointer;font-weight:700;list-style:none;display:flex;justify-content:space-between;align-items:center;min-height:28px}
 details.card summary::-webkit-details-marker{display:none}
@@ -229,12 +235,12 @@ const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>'
 const money = (v, dp) => { const neg = v < 0; v = Math.abs(v); return (neg ? '−£' : '£') + v.toLocaleString('en-GB', {minimumFractionDigits: dp ? 2 : 0, maximumFractionDigits: dp ? 2 : 0}); };
 const m2 = v => money(v, true);
 const pence = v => Math.round(v * 100) / 100;
-const pct = r => (Math.round(r * 1000) / 10) + '%';
+const pct = r => (Math.round(r * 10000) / 100) + '%';
 
 const BLANK = {year:'2025-26', region:'', spa:'', turnover:'', otherBiz:'', expMethod:'',
   expTotalOnly:'', goods:'', subcon:'', wages:'', travel:'', premisesExp:'', repairs:'', office:'', advertising:'', interest:'', legal:'', equipment:'', other:'', carCA:'',
   hasCar:'', carMiles:'', bikeMiles:'', hasHome:'', home1:'', home2:'', home3:'', hasPrem:'', premCosts:'', premPeople:1, premMonths:'',
-  hasJob:'', employment:'', pensionInc:'', paye:'', hasCIS:'', cis:'', hasPension:'', pensionNet:'', hasGift:'', giftAid:'', voluntaryC2:'', hasPOA:'', poaMade:'', hasLossBF:'', lossBF:'', c4LossBF:'', lossUse:'carry', mtdChecks:{}, step:0};
+  hasJob:'', employment:'', pensionInc:'', paye:'', hasCIS:'', cis:'', hasPension:'', pensionNet:'', hasGift:'', giftAid:'', voluntaryC2:'', hasPOA:'', poaMade:'', hasLossBF:'', lossBF:'', c4LossBF:'', lossUse:'carry', hasSav:'', savings:'', dividends:'', slPlan:'', pgl:'', slPAYE:'', hasCB:'', cbChildren:'', cbAmount:'', cbHigher:'', mtdChecks:{}, step:0};
 let state;
 try { state = JSON.parse(localStorage.getItem(KEY)); } catch (e) {}
 state = Object.assign({}, BLANK, state || {});
@@ -246,7 +252,8 @@ function effective() {
   const s = Object.assign({}, state);
   const off = (flag, keys) => { if (s[flag] !== 'yes') keys.forEach(k => s[k] = 0); };
   off('hasCar', ['carMiles', 'bikeMiles']); off('hasHome', ['home1', 'home2', 'home3']); off('hasPrem', ['premCosts', 'premMonths']);
-  off('hasJob', ['employment', 'pensionInc', 'paye']); off('hasCIS', ['cis']); off('hasPension', ['pensionNet']); off('hasGift', ['giftAid']); off('hasPOA', ['poaMade']); off('hasLossBF', ['lossBF', 'c4LossBF']);
+  off('hasJob', ['employment', 'pensionInc', 'paye']); off('hasCIS', ['cis']); off('hasPension', ['pensionNet']); off('hasGift', ['giftAid']); off('hasPOA', ['poaMade']); off('hasLossBF', ['lossBF', 'c4LossBF']); off('hasSav', ['savings', 'dividends']); off('hasCB', ['cbChildren', 'cbAmount']);
+  s.pgl = state.pgl === 'yes'; s.hasCB = state.hasCB === 'yes'; s.cbHigher = state.cbHigher === 'yes';
   s.spa = state.spa === 'yes'; s.voluntaryC2 = state.voluntaryC2 === 'yes';
   s.region = state.region || 'ruk';
   if (s.expMethod !== 'allowance' && s.expMethod !== 'total') s.expMethod = 'actual';
@@ -255,6 +262,7 @@ function effective() {
 
 /* ---------- illustrations (flat shapes, one light from the top left) ---------- */
 const ART = {
+ loans:`<svg viewBox="0 0 120 120" aria-hidden="true"><ellipse cx="60" cy="108" rx="44" ry="6" fill="#170800" opacity=".15"/><path d="M30 56v22c0 8 14 16 30 16s30-8 30-16V56z" fill="#2d2520"/><path d="M60 22l52 24-52 24L8 46z" fill="#170800"/><path d="M60 26l44 20-44 20L16 46z" fill="#3a302a"/><path d="M98 50v26" stroke="#ffc21a" stroke-width="4"/><circle cx="98" cy="80" r="6" fill="#ffc21a"/><rect x="52" y="40" width="16" height="8" rx="4" fill="#ffc21a"/></svg>`,
  year:`<svg viewBox="0 0 120 120" aria-hidden="true"><ellipse cx="62" cy="110" rx="44" ry="6" fill="#170800" opacity=".15"/><rect x="16" y="22" width="88" height="82" rx="12" fill="#fff"/><path d="M16 34a12 12 0 0 1 12-12h64a12 12 0 0 1 12 12v8H16z" fill="#170800"/><rect x="34" y="14" width="8" height="18" rx="4" fill="#170800"/><rect x="78" y="14" width="8" height="18" rx="4" fill="#170800"/>${[0,1,2,3].map(c=>[0,1,2].map(r=>`<rect x="${26+c*18}" y="${52+r*16}" width="12" height="10" rx="3" fill="${c===2&&r===1?'#170800':'#f0e6dc'}"/>`).join('')).join('')}</svg>`,
  income:`<svg viewBox="0 0 120 120" aria-hidden="true"><ellipse cx="60" cy="110" rx="46" ry="6" fill="#170800" opacity=".15"/><rect x="40" y="18" width="70" height="40" rx="6" fill="#170800" transform="rotate(-12 75 38)"/><circle cx="76" cy="36" r="10" fill="#ffe3a3" transform="rotate(-12 75 38)"/>${[0,1,2,3,4].map(i=>`<ellipse cx="44" cy="${100-i*11}" rx="28" ry="9" fill="#ffc21a"/><path d="M16 ${100-i*11}v-4a28 9 0 0 0 56 0v4" fill="#e0a000"/>`).join('')}<ellipse cx="44" cy="52" rx="28" ry="9" fill="#ffd95c"/><text x="44" y="57" text-anchor="middle" font-size="13" font-weight="800" fill="#170800" font-family="Geist,sans-serif">£</text></svg>`,
  expenses:`<svg viewBox="0 0 120 120" aria-hidden="true"><ellipse cx="60" cy="112" rx="40" ry="5" fill="#170800" opacity=".15"/><path d="M26 10h68v92l-8.5-6-8.5 6-8.5-6-8.5 6-8.5-6-8.5 6-8.5-6-8.5 6z" fill="#fff"/><path d="M94 10v92l-8.5-6V10z" fill="#f0e6dc"/>${[0,1,2,3].map(i=>`<rect x="36" y="${24+i*13}" width="${i%2?30:40}" height="5" rx="2.5" fill="#d9cfc4"/><rect x="74" y="${24+i*13}" width="10" height="5" rx="2.5" fill="#d9cfc4"/>`).join('')}<rect x="34" y="78" width="52" height="12" rx="6" fill="#170800"/></svg>`,
@@ -296,6 +304,14 @@ const TIPS = {
  hasPOA:['Payments on account','If HMRC asked you to pay towards this year in advance (usually in January and July), enter the total you paid. It is taken off what you owe.'],
  voluntaryC2:['Voluntary Class 2','Class 2 is no longer charged. With profit below the Small Profits Threshold you do not get State Pension credits automatically, but you can pay Class 2 voluntarily to fill the year. You may not need to if the year already counts another way: job pay at or above the Lower Earnings Limit, or National Insurance credits from Child Benefit for a child under 12, Carer\'s Allowance or Universal Credit. Check your National Insurance record on GOV.UK first.'],
  employment:['Pay from a job','Gross pay from employment, from your P60. It uses up your Personal Allowance first, and if it is at or above the Lower Earnings Limit the year already counts towards your State Pension.'],
+ hasSav:['Savings and dividends','They are added to your income and can push you into a higher band. Most people pay no tax on savings interest thanks to the Personal Savings Allowance (£1,000 for basic rate, £500 for higher rate) and the starting rate for savings. The first £500 of dividends is tax-free.'],
+ savings:['Savings interest','Interest from bank and building society accounts, before any tax. Leave out ISAs and Premium Bond prizes, which are tax-free.'],
+ dividends:['Dividends','Dividends from shares and from your own limited company. Leave out shares held in an ISA.'],
+ slPlan:['Student loan plan','Self-employed people repay through Self Assessment: 9% of income over the plan threshold, based on profits plus job pay (and savings, dividends or pension over £2,000). Your plan type is on your Student Loans Company account. Plan 5 repayments start from April 2026.'],
+ pgl:['Postgraduate Loan','Repaid at 6% of income over £21,000, on top of any undergraduate plan.'],
+ slPAYE:['Repaid through your job','Student loan repayments your employer already took from your pay. They are taken off what is due here.'],
+ hasCB:['High Income Child Benefit Charge','If you or your partner got Child Benefit and the higher earner\'s adjusted net income is over £60,000, they pay back 1% of it for every £200 over. At £80,000 it is all paid back. It is collected through Self Assessment.'],
+ cbHigher:['Who pays the charge','Only the partner with the higher adjusted net income pays it, whoever gets the Child Benefit. A partner is a husband, wife or civil partner you live with, or someone you live with as a couple.'],
  hasLossBF:['Losses brought forward','If your business made a loss in an earlier year that you carried forward, it is taken off this year\'s profit before tax. It is on your last tax return or in your records. Only losses from this same business count.'],
  lossBF:['Losses brought forward','The unused loss carried forward for income tax. It reduces this year\'s profit as far as it can; anything left carries on to next year.'],
  c4LossBF:['Class 4 losses','For Class 4 National Insurance a loss can only reduce future profits of the business. If you set an earlier loss against other income for tax, it still carries forward for Class 4, so this figure can be higher than the one before. Leave blank if they are the same.'],
@@ -337,9 +353,18 @@ const STEPS = [
    ${yesNo('hasHome','Did you work from home?', `<p class="hint" style="margin:0 0 12px">How many months did you work each number of hours at home? Months under 25 hours don't count.</p><div class="grid">${moneyField('home1','25 to 50 hours',{unit:'months'})}${moneyField('home2','51 to 100 hours',{unit:'months'})}${moneyField('home3','101 hours or more',{unit:'months'})}</div><div id="homeNote"></div>`, 'At least 25 hours a month on the business at home.')}
    ${yesNo('hasPrem','Do you live at your business premises?', `<div class="grid">${moneyField('premCosts','All premises running costs',{hint:'Including your personal share. Not also under rent and rates.'})}<div class="f"><label for="premPeople">People living there</label><div class="box"><select id="premPeople" data-k="premPeople">${[[1,'1 person'],[2,'2 people'],[3,'3 or more']].map(o => `<option value="${o[0]}"${Number(state.premPeople) === o[0] ? ' selected' : ''}>${o[1]}</option>`).join('')}</select></div></div>${moneyField('premMonths','Months you lived there',{unit:'months'})}</div><div id="premNote"></div>`, 'Such as a guest house, B&B or care home.')}`},
  {name:'Other income', art:'other', title:() => 'Any other income or tax paid?', lead:() => 'This decides which tax bands your profit falls into.',
-  valid:() => state.hasJob && state.hasCIS, body:() => `
+  valid:() => state.hasJob && state.hasCIS && state.hasSav, body:() => `
    ${yesNo('hasJob','Did you also have a job or a pension?', `<div class="grid">${moneyField('employment','Pay from a job, before tax',{hint:'From your P60. Leave blank if none.'})}${moneyField('pensionInc','Pension income, before tax',{hint:'Private, workplace or State Pension'})}${moneyField('paye','Total tax taken off',{pence:true,hint:'From your P60s'})}</div>`)}
-   ${yesNo('hasCIS','Did contractors take CIS tax off your payments?', `<div class="grid">${moneyField('cis','Total CIS deducted',{pence:true,hint:'From your CIS statements'})}</div>`)}`},
+   ${yesNo('hasCIS','Did contractors take CIS tax off your payments?', `<div class="grid">${moneyField('cis','Total CIS deducted',{pence:true,hint:'From your CIS statements'})}</div>`)}
+   ${yesNo('hasSav','Did you get savings interest or dividends?', `<div class="grid">${moneyField('savings','Savings interest',{hint:'From banks and building societies, not ISAs'})}${moneyField('dividends','Dividends',{hint:'From shares and your own company, not ISAs'})}</div>`, 'Leave out anything in an ISA, which is tax-free.')}`},
+ {name:'Loans & benefits', art:'loans', title:() => 'Student loans and Child Benefit', lead:() => 'Both can be collected through your tax return, so they belong in the bill.',
+  valid:() => state.slPlan && state.pgl && state.hasCB && (state.hasCB !== 'yes' || state.cbHigher), body:() => `
+   <div class="card"><h2>Do you have a student loan? ${tb('slPlan')}</h2><div style="margin-top:14px">${tiles('slPlan', [['none','No student loan'],['1','Plan 1','Started before Sept 2012 in England or Wales, or in Northern Ireland'],['2','Plan 2','Started Sept 2012 to July 2023 in England or Wales'],['4','Plan 4','Scotland'],['5','Plan 5','Started from August 2023 in England']])}</div></div>
+   ${yesNo('pgl','Do you have a Postgraduate Loan?', '', "For a master's or doctoral degree.")}
+   <div class="card"><div class="grid">${moneyField('slPAYE','Student loan already taken off your pay',{pence:true,hint:'From your P60. Leave blank if none.'})}</div></div>
+   ${yesNo('hasCB','Did you or your partner get Child Benefit?', `<div class="grid">${moneyField('cbChildren','Children it was paid for',{unit:'children'})}${moneyField('cbAmount','Total received, if not the whole year',{pence:true,hint:'Leave blank to use the full-year rate'})}</div>
+     <div class="q" style="margin:18px 0 10px"><h2 style="font-size:17px">Is your income higher than your partner's, or do you have no partner? ${tb('cbHigher')}</h2></div>
+     <div class="yn" role="radiogroup" aria-label="Higher income"><label><input type="radio" name="cbHigher" value="yes"${state.cbHigher === 'yes' ? ' checked' : ''}><span>Yes</span></label><label><input type="radio" name="cbHigher" value="no"${state.cbHigher === 'no' ? ' checked' : ''}><span>No</span></label></div><div id="cbNote"></div>`, 'Even if it was paid to your partner.')}`},
  {name:'Pension', art:'reliefs', title:() => 'Pensions, donations and payments', lead:() => 'Nearly there. These can lower what you still have to pay.',
   valid:() => state.hasPension && state.hasGift && state.hasPOA && (!needsC2() || state.voluntaryC2), body:() => `
    ${yesNo('hasPension','Did you pay into a personal pension?', `<div class="grid">${moneyField('pensionNet','Amount you paid',{hint:'What left your bank, before the relief your provider adds'})}</div>`)}
@@ -358,7 +383,7 @@ const row = (l, v, c) => `<tr${c ? ` class="${c}"` : ''}><td>${l}</td><td>${v}</
 let lastResult = null;
 function resultHead(r) {
   const Y = r.year, tot = r.totalIncome || 1;
-  const parts = [['Income tax', r.incomeTax, '#170800'], ['National Insurance', r.class4 + r.class2, '#ffd95c'], ['You keep', Math.max(0, r.takeHome), '#fff']];
+  const parts = [['Income tax', r.incomeTax + r.hicbc, '#170800'], ['National Insurance', r.class4 + r.class2, '#ffd95c'], ...(r.sl + r.pgl ? [['Student loan', r.sl + r.pgl, '#8a3a12']] : []), ['You keep', Math.max(0, r.takeHome), '#fff']];
   return `<div class="head"><div class="tx"><p class="lead">${r.owedForYear < 0 ? 'You have overpaid' : 'Your tax and National Insurance'} for ${Y.label}</p>
    <h1 class="big" tabindex="-1">${m2(Math.abs(r.owedForYear))}</h1>
    <p class="paynow">${r.repayment ? `HMRC should repay you <b>${m2(r.repayment)}</b>.` : `Pay <b>${m2(r.januaryTotal)}</b> by ${Y.deadline}${r.poa ? `, then <b>${m2(r.poa)}</b> by ${Y.poa2}` : ''}.`}</p>
@@ -378,13 +403,18 @@ function resultBody(r) {
   if (r.jobPay) t += row('Pay from employment', money(r.jobPay));
   if (r.pensionInc) t += row('Pension income', money(r.pensionInc));
   if (r.sidewaysRelief) t += row('Less loss set against other income', money(-r.sidewaysRelief));
-  t += row('Total income received', money(r.totalIncome)) + row(r.paReduced ? 'Less Personal Allowance (reduced over £100,000)' : 'Less Personal Allowance', money(-Math.min(r.pa, r.totalIncome))) + row('Total income on which tax is due', money(r.taxable), 'sum');
+  if (r.savings) t += row('Savings interest', money(r.savings));
+  if (r.dividends) t += row('Dividends', money(r.dividends));
+  t += row('Total income received', money(r.totalIncome)) + row(r.paReduced ? 'Less Personal Allowance (reduced over £100,000)' : 'Less Personal Allowance', money(-Math.min(r.pa, r.totalIncome))) + row('Total income on which tax is due', money(r.taxable + r.savTaxable + r.divTaxable), 'sum');
   t += row(scot ? 'Income tax (Scottish rates)' : 'Income tax', '', 'head');
   const banded = r.bands.filter(b => b.amount);
   if (!banded.length) t += row('No income tax to pay', m2(0), 'ind');
   banded.forEach(b => t += row(`${b.name}: ${money(b.amount)} × ${pct(b.rate)}`, m2(b.tax), 'ind'));
+  r.savLines.concat(r.divLines).forEach(b => t += row(`${b.name}: ${money(b.amount)} × ${pct(b.rate)}`, m2(b.tax), 'ind'));
   if (r.bandExtension) t += row(`Band widened by ${money(r.bandExtension)} for pension and Gift Aid`, '', 'ind');
-  t += row('Total income tax', m2(r.incomeTax), 'sum') + row('National Insurance', '', 'head');
+  t += row('Total income tax', m2(r.incomeTax), 'sum');
+  if (r.hicbc) t += row(`High Income Child Benefit Charge: ${r.hicbcPct}% of ${m2(r.cbAmount)}`, m2(r.hicbc), 'sum');
+  t += row('National Insurance', '', 'head');
   if (r.spa) t += row('Over State Pension age: no Class 4', m2(0), 'ind');
   else {
     if (r.c4LossUsed) t += row(`Class 4 profits after ${money(r.c4LossUsed)} losses: ${money(r.class4Profit)}`, '', 'ind');
@@ -392,7 +422,13 @@ function resultBody(r) {
     if (r.c4addAmt) t += row(`Class 4: ${money(r.c4addAmt)} × ${pct(Y.c4add)}`, m2(r.c4add), 'ind');
     t += row(r.class2 ? `Voluntary Class 2: 52 weeks × £${Y.c2week.toFixed(2)}` : 'Class 2', m2(r.class2), 'ind');
   }
-  t += row('Income tax and NI due', m2(r.taxAndNI), 'sum');
+  if (r.sl || r.pgl || r.slPAYE) {
+    t += row('Student loans', '', 'head');
+    if (r.slPlan) t += row(r.slThreshold ? `Plan ${r.slPlan}: 9% of ${money(Math.max(0, r.slIncome - r.slThreshold))} over ${money(r.slThreshold)}` : `Plan ${r.slPlan}: no repayments due this year`, m2(r.sl), 'ind');
+    if (r.pgl || state.pgl === 'yes') t += row(`Postgraduate: 6% of ${money(Math.max(0, r.slIncome - Y.sl.pgl))} over ${money(Y.sl.pgl)}`, m2(r.pgl), 'ind');
+    if (r.slPAYE) t += row('Less repaid through your pay', m2(-Math.min(r.slPAYE, r.sl + r.pgl)), 'ind');
+  }
+  t += row('Total tax, NI and loans due', m2(r.taxAndNI + r.loansDue), 'sum');
   if (r.paye) t += row('Less tax deducted through PAYE', m2(-r.paye));
   if (r.cis) t += row('Less CIS deductions', m2(-r.cis));
   t += row(r.owedForYear < 0 ? 'Overpaid for this year' : 'Owed for this year', m2(r.owedForYear), 'big');
@@ -410,24 +446,32 @@ function resultBody(r) {
   if (r.belowSPT && r.class1Qualifies) notes.push(`Your job pay of ${money(r.jobPay)} is above the Lower Earnings Limit (${money(r.lel)} for the year), so this year should already count towards your State Pension through your job. Voluntary Class 2 isn't needed. If your pay was uneven, or split across jobs, check your National Insurance record on GOV.UK to be sure.`);
   if (r.c2Optional && state.voluntaryC2 === 'no') notes.push(`You chose not to pay voluntary Class 2. Before deciding for good, check your National Insurance record on GOV.UK: Child Benefit for a child under 12, Carer's Allowance or Universal Credit may already give you credits for this year.`);
   if (r.class2Credited) notes.push(`Your profit is over ${money(Y.spt)}, so this year counts towards your State Pension without paying Class 2.`);
+  if (r.hicbcApplies && r.hicbcPct >= 100) notes.push(`Your adjusted net income is over £80,000, so the charge equals all the Child Benefit. You could stop the payments to avoid it, but keep claiming so you still get National Insurance credits.`);
+  if (state.hasCB === 'yes' && r.ani > 60000 && !r.hicbcApplies) notes.push(`You said your partner has the higher income. If their adjusted net income is over £60,000, they pay the Child Benefit charge on their own return.`);
+  if (r.hicbcApplies && r.hicbcPct < 100 && r.hicbc) notes.push(`Paying more into a pension or giving to charity with Gift Aid lowers adjusted net income, which cuts the Child Benefit charge and can be very tax-efficient in the £60,000 to £80,000 range.`);
+  if (r.slPlan === '5' && !Y.sl.p5) notes.push(`Plan 5 repayments only start from April 2026, so nothing is due for ${Y.label}.`);
+  if (r.paReduced && r.ani < 125140) notes.push(`Income between £100,000 and £125,140 loses Personal Allowance, so it is effectively taxed at 60%. Pension contributions or Gift Aid can bring it back.`);
   r.warnings.forEach(w => notes.push(w));
 
-  return `<div class="kpis"><div class="kpi"><small>Profit</small><b>${money(r.profit)}</b></div><div class="kpi t"><small>Income tax</small><b>${m2(r.incomeTax)}</b></div><div class="kpi n"><small>National Insurance</small><b>${m2(r.class4 + r.class2)}</b></div><div class="kpi k"><small>You keep</small><b>${r.totalIncome ? pct(1 - r.effectiveRate) : '–'}</b></div></div>
+  return `<div class="kpis"><div class="kpi"><small>Profit</small><b>${money(r.profit)}</b></div><div class="kpi t"><small>Income tax${r.hicbc ? ' and HICBC' : ''}</small><b>${m2(r.incomeTax + r.hicbc)}</b></div><div class="kpi n"><small>National Insurance</small><b>${m2(r.class4 + r.class2)}</b></div><div class="kpi k"><small>You keep</small><b>${r.totalIncome ? pct(1 - r.effectiveRate) : '–'}</b></div></div>
   <div class="cols"><div>
    ${r.loss || r.lossCF || r.c4LossCF ? lossCard(r) : ''}
    ${r.mtd ? `<div class="card mtdcard"><h2>Making Tax Digital applies to you</h2><p style="margin-top:6px">Your qualifying income of <b>${money(r.income)}</b> for ${Y.label} is over £${r.mtd.threshold.toLocaleString('en-GB')}, so you need to keep digital records and send quarterly updates from <b>6 April ${r.mtd.start}</b>.</p><button type="button" class="btn go" id="openMtd">See your sign-up plan and checklist</button></div>` : ''}
    <div class="card"><h2>What to pay and when</h2><ul class="pay">${pay}</ul>
     ${r.poa ? `<p class="hint" style="margin-top:12px">Payments on account are advance payments towards next year, each half of ${m2(r.relevant)}. ${tb('poa')}</p>` : `<p class="hint" style="margin-top:12px">No payments on account needed for next year.</p>`}</div>
    ${notes.length ? `<div class="card"><h2>Worth knowing</h2>${notes.map(n => `<div class="note">${esc(n)}</div>`).join('')}</div>` : ''}
+   ${deadlineCard(r)}
+   ${savedCard(r)}
    <div class="card"><h2>Where your income sits</h2><p class="hint">Tax bands for ${scot ? 'Scotland' : 'England, Wales and Northern Ireland'}. The dark line is your income.</p>
     <div class="scale"><div class="track">${track}<div class="pin" style="left:calc(${Math.min(r.totalIncome, max) / max * 100}% - 2px)"></div></div><div class="ticks">${ticks.join('')}</div></div></div>
    <div class="card"><h2>Change your answers</h2><div class="edits">${visible().filter(i => i < LAST).map(i => `<button type="button" class="link" data-go="${i}">${STEPS[i].name}</button>`).join('')}</div>
     <div style="display:flex;flex-wrap:wrap;gap:10px;margin-top:16px"><button type="button" class="btn" id="copy">Copy summary</button><button type="button" class="btn" id="restart">Start again</button></div></div>
   </div><div>
    <div class="card"><h2>Your tax calculation</h2><p class="hint">Tax year ${Y.start} to ${Y.end}${scot ? ', Scottish taxpayer' : ''}</p><table><tbody>${t}</tbody></table></div>
+   ${boxesCard(r)}
    <details class="card"><summary>What this calculator assumes</summary><ul class="small">
     <li>You are a UK resident sole trader on the cash basis, with your accounts matching the tax year.</li>
-    <li>Other income is from a job or pension only. Savings, dividends, rental income, capital gains, student loans, the High Income Child Benefit Charge and Marriage Allowance are not included.</li>
+    <li>Other income can be a job, pensions, savings interest and dividends. Rental income, capital gains, foreign income and Marriage Allowance are not included. Savings and dividends are taken as received gross with no tax deducted.</li><li>Student loans use annual thresholds; unearned income counts only if over £2,000. The Child Benefit charge uses the full-year rate unless you enter the amount received.</li>
     <li>A loss can be set against other income of the same year or carried forward. Claims against last year's income, early years relief and terminal loss relief are explained but not worked out.</li>
     <li>Pension payments are to a personal pension with relief at source. Pension and Gift Aid widen the basic rate band (in Scotland, every band above starter) and reduce income for the Personal Allowance taper.</li>
     <li>The 10,000-mile limit for 45p is applied to car and van miles together. Voluntary Class 2 is 52 weeks.</li>
@@ -557,6 +601,97 @@ function lossCard(r) {
    <li>Since April 2024, losses work the same way on the cash basis. Relief against other income needs a business run on a commercial basis, aiming to make a profit. <a href="https://www.gov.uk/government/publications/losses-hs227-self-assessment-helpsheet" target="_blank" rel="noopener">HMRC helpsheet HS227</a></li></ul></div>`;
   return h;
 }
+/* ---------- return boxes, deadlines, saved years ---------- */
+const BOXLABEL = {9:'Turnover',10:'Other business income','10.1':'Trading income allowance',11:'Cost of goods bought for resale',12:'Car, van and travel expenses',13:'Wages, salaries and other staff costs',14:'Rent, rates, power and insurance',15:'Repairs and maintenance',16:'Accountancy, legal and other professional fees',17:'Interest and bank and credit card charges',18:'Phone, fax, stationery and other office costs',19:'Other allowable business expenses',20:'Total allowable expenses',21:'Net profit',22:'Net loss',25:'Other capital allowances (car)',28:'Net business profit for tax purposes',29:'Loss brought forward set against this year\'s profits',31:'Total taxable profits from this business',32:'Net business loss for tax purposes',33:'Loss set off against other income',35:'Total loss to carry forward',38:'Total CIS deductions'};
+function boxesCard(r) {
+  const order = Object.keys(r.boxes).sort((a, b) => parseFloat(a) - parseFloat(b));
+  const rows = order.filter(k => r.boxes[k] || ['9', '20', '21', '28', '31'].includes(k)).map(k => `<tr><td><b>${k}</b></td><td>${BOXLABEL[k]}</td><td>${money(r.boxes[k])}</td></tr>`).join('');
+  const other = [];
+  if (r.box36) other.push(['Box 36', 'Tick: paying Class 2 voluntarily']);
+  if (r.box37) other.push(['Box 37', 'Tick: exempt from Class 4 (over State Pension age)']);
+  if (r.jobPay || r.pensionInc) other.push(['Employment and pensions', `Pay ${money(r.jobPay)}, pensions ${money(r.pensionInc)}, tax taken off ${m2(r.paye)} (from your P60s)`]);
+  if (r.savings) other.push(['UK interest', `Untaxed interest ${money(r.savings)}`]);
+  if (r.dividends) other.push(['Dividends', `UK dividends ${money(r.dividends)}`]);
+  if (r.pensionGross) other.push(['Pension payments', `Relief at source payments ${money(Math.round(r.pensionGross * 0.8))} (the amount you paid)`]);
+  if (r.giftAidGross) other.push(['Gift Aid', `Gift Aid payments ${money(Math.round(r.giftAidGross * 0.8))}`]);
+  if (r.slPlan || r.pgl) other.push(['Student loans', `Plan ${r.slPlan || 'none'}${r.pgl ? ' and Postgraduate Loan' : ''}${r.slPAYE ? `, ${m2(r.slPAYE)} deducted by employer` : ''}`]);
+  if (r.hicbcApplies) other.push(['High Income Child Benefit Charge', `Child Benefit ${m2(r.cbAmount)} for ${state.cbChildren || '?'} children`]);
+  if (r.poaMade) other.push(['Payments on account', `Already paid for this year ${m2(r.poaMade)}`]);
+  return `<div class="card boxes"><h2>Your figures for the tax return</h2><p class="hint">Self-employment (short) pages, SA103S. Box numbers are from the 2025 to 2026 form; the online return asks for the same figures.</p>
+   <div class="scroll"><table><tbody>${rows}</tbody></table></div>
+   ${other.length ? `<h2 style="margin-top:18px;font-size:17px">Elsewhere on the return</h2><table class="else"><tbody>${other.map(o => `<tr><td>${o[0]}</td><td>${o[1]}</td></tr>`).join('')}</tbody></table>` : ''}
+   <div style="display:flex;flex-wrap:wrap;gap:10px;margin-top:16px"><button type="button" class="btn" id="print">Print or save as PDF</button><button type="button" class="btn" id="copyBoxes">Copy figures</button></div>
+   <p class="hint" style="margin-top:8px">Printing works in the installed app or on the website; the Claude preview may block it.</p></div>`;
+}
+const DAY = 864e5;
+const today0 = () => { const t = new Date(); t.setHours(0, 0, 0, 0); return t; };
+const parseD = str => { const [d, m, y] = str.split(' '); return new Date(+y, MONTHS.indexOf(m), +d); };
+function deadlines(r) {
+  const Y = r.year, endY = +Y.end.slice(-4), list = [];
+  list.push([new Date(endY, 9, 5), 'Register for Self Assessment', 'Only if this is your first year self-employed']);
+  list.push([new Date(endY, 9, 31), 'Paper tax return deadline', 'If you file on paper']);
+  list.push([parseD(Y.deadline), `File online and pay for ${Y.label}`, r.poa ? `Pay ${m2(r.januaryTotal)}, including the first payment on account` : (r.repayment ? 'File to claim your repayment' : `Pay ${m2(Math.max(0, r.balancing))}`)]);
+  if (r.poa) list.push([parseD(Y.poa2), 'Second payment on account', `Pay ${m2(r.poa)}`]);
+  if (r.mtd) { const S = r.mtd.start; [[7, 7, 'first'], [10, 7, 'second'], [1, 7, 'third'], [4, 7, 'fourth']].forEach((q, i) => list.push([new Date(i > 1 ? S + 1 : S, q[0], q[1]), `Making Tax Digital ${q[2]} quarterly update`, `For ${S} to ${S + 1}`])); }
+  return list.sort((a, b) => a[0] - b[0]);
+}
+function deadlineCard(r) {
+  const t = today0(), list = deadlines(r), next = list.find(d => d[0] >= t);
+  return `<div class="card"><h2>Deadlines</h2>${next ? `<p class="countdown"><b>${Math.round((next[0] - t) / DAY)}</b> days until ${esc(next[1].toLowerCase())} on ${dstr(next[0])}</p>` : ''}
+   <ol class="tl">${list.map(d => `<li class="${d[0] < t ? 'past' : ''}"><span class="dt">${dstr(d[0])}</span><b>${d[1]}</b><span class="x">${d[2]}</span></li>`).join('')}</ol>
+   <div style="display:flex;flex-wrap:wrap;gap:10px"><button type="button" class="btn" id="ics">Add to my calendar</button><button type="button" class="btn" id="copyDates">Copy dates</button></div>
+   <p class="hint" style="margin-top:8px">The calendar file includes a reminder a week before each date.</p></div>`;
+}
+function icsFile(r) {
+  const pad = x => String(x).padStart(2, '0'), ymd = d => `${d.getFullYear()}${pad(d.getMonth() + 1)}${pad(d.getDate())}`;
+  const stamp = new Date().toISOString().replace(/[-:]/g, '').slice(0, 15) + 'Z';
+  const ev = deadlines(r).filter(d => d[0] >= today0()).map((d, i) => ['BEGIN:VEVENT', `UID:sa-${ymd(d[0])}-${i}@self-assessment`, `DTSTAMP:${stamp}`, `DTSTART;VALUE=DATE:${ymd(d[0])}`, `DTEND;VALUE=DATE:${ymd(new Date(+d[0] + DAY))}`, `SUMMARY:${d[1]}`, `DESCRIPTION:${d[2]}`, 'BEGIN:VALARM', 'ACTION:DISPLAY', `DESCRIPTION:${d[1]}`, 'TRIGGER:-P7D', 'END:VALARM', 'END:VEVENT'].join('\r\n'));
+  return ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Self-employed tax calculator//EN', 'CALSCALE:GREGORIAN', ...ev, 'END:VCALENDAR'].join('\r\n');
+}
+const SKEY = 'sa-calc-saved';
+const loadSaved = () => { try { return JSON.parse(localStorage.getItem(SKEY)) || {}; } catch (e) { return {}; } };
+const YKEYS = Object.keys(C.YEARS);
+function savedCard(r) {
+  const saved = loadSaved(), Y = r.year, yk = state.year, keys = YKEYS.filter(k => saved[k]);
+  const prev = saved[YKEYS[YKEYS.indexOf(yk) - 1]], next = saved[YKEYS[YKEYS.indexOf(yk) + 1]];
+  let tip = '';
+  if (prev && prev.s.poa && r.relevant < prev.s.poa * 2) tip = `Last year's return set payments on account of ${m2(prev.s.poa)} each for ${Y.label}. This year's income tax and Class 4 is only ${m2(r.relevant)}, so you can ask HMRC to reduce them to ${m2(Math.floor(r.relevant / 2 * 100) / 100)} each, in your online account or on form SA303.`;
+  else if (next && r.poa && next.s.relevant < r.poa * 2) tip = `Your saved figures for ${C.YEARS[YKEYS[YKEYS.indexOf(yk) + 1]].label} come to ${m2(next.s.relevant)}, less than the ${m2(r.poa * 2)} of payments on account this year sets. You can ask HMRC to reduce them to ${m2(Math.floor(next.s.relevant / 2 * 100) / 100)} each.`;
+  const cell = (k, f) => keys.map(x => `<td>${f(saved[x].s)}</td>`).join('');
+  return `<div class="card"><h2>Save and compare years</h2><p class="hint">Saved on this device only.${saved[yk] ? ` ${Y.label} was saved ${new Date(saved[yk].at).toLocaleDateString('en-GB')}.` : ''}</p>
+   <div style="display:flex;flex-wrap:wrap;gap:10px;margin-top:10px"><button type="button" class="btn go" id="saveYear">${saved[yk] ? 'Update' : 'Save'} ${Y.label}</button></div>
+   ${keys.length ? `<div class="scroll"><table class="cmp"><thead><tr><td></td>${keys.map(k => `<td><b>${k}</b></td>`).join('')}</tr></thead><tbody>
+     <tr><td>Business income</td>${cell(0, x => money(x.income))}</tr><tr><td>Profit</td>${cell(0, x => money(x.profit))}</tr>
+     <tr><td>Income tax</td>${cell(0, x => money(x.it))}</tr><tr><td>National Insurance</td>${cell(0, x => money(x.ni))}</tr>
+     <tr><td>Student loans</td>${cell(0, x => money(x.loans || 0))}</tr><tr><td>Owed for the year</td>${cell(0, x => `<b>${money(x.owed)}</b>`)}</tr>
+     <tr><td>Payment on account (each)</td>${cell(0, x => money(x.poa))}</tr>
+     <tr><td></td>${keys.map(k => `<td><button type="button" class="link" data-open="${k}">Open</button><br><button type="button" class="link" data-del="${k}" aria-label="Remove ${C.YEARS[k].label}">Remove</button></td>`).join('')}</tr></tbody></table></div>` : ''}
+   ${tip ? `<div class="note">${tip}</div>` : ''}</div>`;
+}
+function saveYear() {
+  const r = lastResult, saved = loadSaved();
+  saved[state.year] = {at: Date.now(), state: Object.assign({}, state), s: {income: r.income, profit: r.profit, it: pence(r.incomeTax + r.hicbc), ni: pence(r.class4 + r.class2), loans: pence(r.sl + r.pgl), owed: r.owedForYear, poa: r.poa, relevant: r.relevant}};
+  try { localStorage.setItem(SKEY, JSON.stringify(saved)); toast(`${r.year.label} saved`); } catch (e) { toast('Could not save on this device'); }
+  show(LAST, false, true);
+}
+async function copyText(txt, msg) { try { await navigator.clipboard.writeText(txt); toast(msg); } catch (e) { toast('Copy was blocked by the browser'); } }
+document.addEventListener('click', e => {
+  const t = e.target, r = lastResult;
+  if (t.id === 'saveYear') return saveYear();
+  if (t.dataset && t.dataset.open) { const sv = loadSaved()[t.dataset.open]; if (sv) { state = Object.assign({}, BLANK, sv.state); save(); show(LAST, true); toast(`${C.YEARS[t.dataset.open].label} opened`); } return; }
+  if (t.dataset && t.dataset.del) { const sv = loadSaved(); delete sv[t.dataset.del]; try { localStorage.setItem(SKEY, JSON.stringify(sv)); } catch (er) {} return show(LAST, false, true); }
+  if (t.id === 'print') { try { window.print(); } catch (er) { toast('Printing is blocked here'); } return; }
+  if (t.id === 'copyBoxes' && r) return copyText(Object.keys(r.boxes).sort((a, b) => parseFloat(a) - parseFloat(b)).filter(k => r.boxes[k]).map(k => `Box ${k} ${BOXLABEL[k]}: ${money(r.boxes[k])}`).join('\n'), 'Figures copied');
+  if (t.id === 'copyDates' && r) return copyText(deadlines(r).map(d => `${dstr(d[0])}: ${d[1]} (${d[2]})`).join('\n'), 'Dates copied');
+  if (t.id === 'ics' && r) {
+    try {
+      const url = URL.createObjectURL(new Blob([icsFile(r)], {type: 'text/calendar'}));
+      const a = document.createElement('a'); a.href = url; a.download = `tax-deadlines-${state.year}.ics`; document.body.appendChild(a); a.click(); a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 4000); toast('Calendar file downloaded');
+    } catch (er) { toast('Download blocked here: use Copy dates'); }
+  }
+});
+
 /* ---------- live notes inside steps ---------- */
 function liveNotes() {
   const r = C.calculate(effective());
@@ -565,6 +700,7 @@ function liveNotes() {
   set('carNote', r.mileage ? `<div class="note">You can claim <b>${m2(r.mileage)}</b> for mileage.</div>` : '');
   set('homeNote', r.home ? `<div class="note">You can claim <b>${money(r.home)}</b> for working from home.</div>` : '');
   set('premNote', r.premCosts ? `<div class="note">${money(r.premCosts)} less ${money(r.premPrivate)} private use: you can claim <b>${money(r.premAllowed)}</b>.</div>` : '');
+  set('cbNote', state.hasCB === 'yes' && r.cbAmount ? `<div class="note">Child Benefit for the year: <b>${m2(r.cbAmount)}</b>.${r.ani > 60000 ? ` With adjusted net income of ${money(r.ani)}, the charge is ${Math.min(100, r.hicbcPct)}% of it${r.hicbcApplies ? `: <b>${money(r.hicbc)}</b>` : ', paid by whoever has the higher income'}.` : ' Your income is under £60,000, so no charge applies to you.'}</div>` : '');
   set('incNote', r.income > 0 && r.income <= 1000 ? `<div class="note">Your income is £1,000 or less. With the trading allowance you may not need to report it at all.</div>` : '');
   set('methodNote', state.expMethod === 'allowance' && r.income ? `<div class="note">You'll take <b>${money(r.allowanceValue)}</b> off your income instead of claiming expenses.</div>` : '');
 }

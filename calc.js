@@ -6,6 +6,7 @@
   const YEARS = {
     '2024-25': {
       label: '2024 to 2025', start: '6 April 2024', end: '5 April 2025',
+      div: [0.0875, 0.3375, 0.3935], cb: [25.60, 16.95], sl: { p1: 24990, p2: 27295, p4: 31395, p5: null, pgl: 21000 },
       pa: 12570, paTaper: 100000,
       ruk: [[37700, 0.20, 'Basic rate'], [125140, 0.40, 'Higher rate'], [INF, 0.45, 'Additional rate']],
       scot: [[2306, 0.19, 'Starter rate'], [13991, 0.20, 'Basic rate'], [31092, 0.21, 'Intermediate rate'],
@@ -15,6 +16,7 @@
     },
     '2025-26': {
       label: '2025 to 2026', start: '6 April 2025', end: '5 April 2026',
+      div: [0.0875, 0.3375, 0.3935], cb: [26.05, 17.25], sl: { p1: 26065, p2: 28470, p4: 32745, p5: null, pgl: 21000 },
       pa: 12570, paTaper: 100000,
       ruk: [[37700, 0.20, 'Basic rate'], [125140, 0.40, 'Higher rate'], [INF, 0.45, 'Additional rate']],
       scot: [[2827, 0.19, 'Starter rate'], [14921, 0.20, 'Basic rate'], [31092, 0.21, 'Intermediate rate'],
@@ -24,6 +26,7 @@
     },
     '2026-27': {
       label: '2026 to 2027', start: '6 April 2026', end: '5 April 2027',
+      div: [0.1075, 0.3575, 0.3935], cb: [27.05, 17.90], sl: { p1: 26900, p2: 29385, p4: 33795, p5: 25000, pgl: 21000 },
       pa: 12570, paTaper: 100000,
       ruk: [[37700, 0.20, 'Basic rate'], [125140, 0.40, 'Higher rate'], [INF, 0.45, 'Additional rate']],
       scot: [[3967, 0.19, 'Starter rate'], [16956, 0.20, 'Basic rate'], [31092, 0.21, 'Intermediate rate'],
@@ -121,12 +124,19 @@
     r.lossCF = r.loss - r.sidewaysRelief + (r.lossBF - r.lossBFUsed);
     r.c4LossCF = r.loss + (r.c4LossBF - r.c4LossUsed);
 
-    r.totalIncome = r.taxableProfit + r.employment - r.sidewaysRelief;
+    r.nonSavings = r.taxableProfit + r.employment - r.sidewaysRelief;
+    r.savings = pounds(s.savings);
+    r.dividends = pounds(s.dividends);
+    r.totalIncome = r.nonSavings + r.savings + r.dividends;
     r.ani = Math.max(0, r.totalIncome - r.bandExtension);
     const taper = Math.floor(Math.max(0, r.ani - Y.paTaper) / 2);
     r.pa = Math.max(0, Y.pa - taper);
     r.paReduced = taper > 0;
-    r.taxable = Math.max(0, r.totalIncome - r.pa);
+    // Personal Allowance goes against non-savings income first, then savings, then dividends
+    r.taxable = Math.max(0, r.nonSavings - r.pa);
+    let paLeft = Math.max(0, r.pa - r.nonSavings);
+    r.savTaxable = Math.max(0, r.savings - paLeft); paLeft = Math.max(0, paLeft - r.savings);
+    r.divTaxable = Math.max(0, r.dividends - paLeft);
 
     // Income tax through the bands
     const bands = s.region === 'scot' ? Y.scot : Y.ruk;
@@ -142,7 +152,47 @@
       r.bands.push({ name: b[2], rate: b[1], from: prev, to: limit, amount: amt, tax: t });
       tax += t; left -= amt; prev = limit;
     });
-    r.incomeTax = pence(tax);
+    // Savings and dividends always use UK rates and bands, sitting on top of non-savings income
+    const ukLimits = [37700 + r.bandExtension, 125140 + r.bandExtension, INF];
+    const allTaxable = r.taxable + r.savTaxable + r.divTaxable;
+    r.rateBand = allTaxable > ukLimits[1] ? 'additional' : allTaxable > ukLimits[0] ? 'higher' : 'basic';
+    let pos = r.taxable;
+    const fill = (amount, rates, names, out) => {
+      let left = amount, t = 0;
+      for (let i = 0; i < 3 && left > 0; i++) {
+        const room = ukLimits[i] - pos; if (room <= 0) continue;
+        const a = Math.min(left, room), x = pence(a * rates[i]);
+        out.push({ name: names[i], rate: rates[i], amount: a, tax: x }); t += x; left -= a; pos += a;
+      }
+      return t;
+    };
+    r.savLines = []; r.divLines = [];
+    let sTax = 0, dTax = 0;
+    if (r.savTaxable) {
+      const sr = Math.min(r.savTaxable, Math.max(0, 5000 - r.taxable));
+      if (sr) { r.savLines.push({ name: 'Starting rate for savings', rate: 0, amount: sr, tax: 0 }); pos += sr; }
+      r.psa = r.rateBand === 'basic' ? 1000 : r.rateBand === 'higher' ? 500 : 0;
+      const ps = Math.min(r.savTaxable - sr, r.psa);
+      if (ps) { r.savLines.push({ name: 'Personal Savings Allowance', rate: 0, amount: ps, tax: 0 }); pos += ps; }
+      sTax = fill(r.savTaxable - sr - ps, [0.20, 0.40, 0.45], ['Savings basic rate', 'Savings higher rate', 'Savings additional rate'], r.savLines);
+    }
+    if (r.divTaxable) {
+      const da = Math.min(r.divTaxable, 500);
+      r.divLines.push({ name: 'Dividend Allowance', rate: 0, amount: da, tax: 0 }); pos += da;
+      dTax = fill(r.divTaxable - da, Y.div, ['Dividend ordinary rate', 'Dividend upper rate', 'Dividend additional rate'], r.divLines);
+    }
+    r.savTax = pence(sTax); r.divTax = pence(dTax);
+    r.incomeTax = pence(tax + sTax + dTax);
+
+    // High Income Child Benefit Charge: 1% of Child Benefit for every £200 of adjusted net income over £60,000
+    r.cbAmount = 0; r.hicbc = 0;
+    const kids = Math.max(0, Math.floor(Number(s.cbChildren) || 0));
+    if (s.hasCB) {
+      r.cbAmount = n(s.cbAmount) ? pence(n(s.cbAmount)) : (kids ? pence(52 * (Y.cb[0] + (kids - 1) * Y.cb[1])) : 0);
+      r.hicbcPct = Math.min(100, Math.floor(Math.max(0, r.ani - 60000) / 200));
+      r.hicbcApplies = s.cbHigher && r.ani > 60000;
+      r.hicbc = r.hicbcApplies ? Math.floor(r.cbAmount * r.hicbcPct / 100) : 0;
+    }
 
     // National Insurance
     r.spa = !!s.spa;
@@ -163,11 +213,21 @@
     r.class2 = (r.c2Optional && s.voluntaryC2) ? pence(52 * Y.c2week) : 0;
     r.class2Credited = !r.spa && r.class4Profit >= Y.spt;
 
-    r.taxAndNI = pence(r.incomeTax + r.class4 + r.class2);
-    r.owedForYear = pence(r.taxAndNI - r.deducted);
+    // Student and postgraduate loans: 9% (6% postgraduate) of income over the plan threshold, whole pounds
+    const unearned = r.savings + r.dividends + r.pensionInc;
+    r.slIncome = r.taxableProfit + r.jobPay + (unearned > 2000 ? unearned : 0);
+    r.slPlan = s.slPlan && s.slPlan !== 'none' ? s.slPlan : null;
+    r.slThreshold = r.slPlan ? Y.sl['p' + r.slPlan] : null;
+    r.sl = r.slThreshold ? Math.floor(Math.max(0, r.slIncome - r.slThreshold) * 0.09) : 0;
+    r.pgl = s.pgl ? Math.floor(Math.max(0, r.slIncome - Y.sl.pgl) * 0.06) : 0;
+    r.slPAYE = pence(n(s.slPAYE));
+    r.loansDue = Math.max(0, pence(r.sl + r.pgl - r.slPAYE));
 
-    // Payments on account (income tax + Class 4, less tax deducted at source)
-    const itc4 = pence(r.incomeTax + r.class4);
+    r.taxAndNI = pence(r.incomeTax + r.hicbc + r.class4 + r.class2);
+    r.owedForYear = pence(r.taxAndNI + r.loansDue - r.deducted);
+
+    // Payments on account (income tax incl. HICBC + Class 4, less tax deducted at source; not loans or Class 2)
+    const itc4 = pence(r.incomeTax + r.hicbc + r.class4);
     r.relevant = Math.max(0, pence(itc4 - r.deducted));
     r.poaNeeded = r.relevant > 1000 && r.deducted < 0.8 * itc4;
     r.poa = r.poaNeeded ? down(r.relevant / 2) : 0;
@@ -175,8 +235,27 @@
     r.balancing = pence(r.owedForYear - r.poaMade);
     r.januaryTotal = pence(Math.max(0, r.balancing) + r.poa);
     r.repayment = r.balancing < 0 ? -r.balancing : 0;
-    r.takeHome = pence(Math.max(0, r.profit) + r.employment - r.incomeTax - r.class4 - r.class2);
-    r.effectiveRate = r.totalIncome ? (r.incomeTax + r.class4 + r.class2) / r.totalIncome : 0;
+    r.takeHome = pence(Math.max(0, r.profit) + r.employment + r.savings + r.dividends - r.incomeTax - r.hicbc - r.class4 - r.class2 - r.sl - r.pgl);
+    r.effectiveRate = r.totalIncome ? (r.incomeTax + r.hicbc + r.class4 + r.class2) / r.totalIncome : 0;
+
+    // Figures for the short self-employment pages (SA103S, 2025 to 2026 layout)
+    const e = r.expenses;
+    r.boxes = r.useAllowance ? { 9: r.turnover, 10: r.otherBiz, '10.1': r.allowanceValue } : r.totalOnly ? {
+      9: r.turnover, 10: r.otherBiz, 20: r.actualTotal - r.carCA
+    } : {
+      9: r.turnover, 10: r.otherBiz, 11: e.goods, 12: e.travel + Math.round(r.mileage), 13: e.wages,
+      14: e.premisesExp + r.home + r.premAllowed, 15: e.repairs, 16: e.legal, 17: e.interest, 18: e.office,
+      19: e.advertising + e.equipment + e.other + e.subcon, 20: r.actualTotal - r.carCA
+    };
+    if (!r.useAllowance && r.carCA) r.boxes[25] = r.carCA;
+    if (r.profit >= 0) { r.boxes[21] = r.income - (r.boxes[20] || 0) - (r.boxes['10.1'] || 0); r.boxes[28] = r.profit; }
+    else { r.boxes[22] = r.loss; r.boxes[32] = r.loss; }
+    if (r.lossBFUsed) r.boxes[29] = r.lossBFUsed;
+    if (r.profit >= 0) r.boxes[31] = r.taxableProfit;
+    if (r.sidewaysRelief) r.boxes[33] = r.sidewaysRelief;
+    if (r.lossCF) r.boxes[35] = r.lossCF;
+    if (r.cis) r.boxes[38] = r.cis;
+    r.box36 = r.class2 > 0; r.box37 = r.spa;
 
     // Comparison for the trading allowance tip
     r.allowanceBetter = r.allowanceValue > r.actualTotal;
