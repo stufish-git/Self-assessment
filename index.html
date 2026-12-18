@@ -284,11 +284,12 @@ const pct = r => (Math.round(r * 10000) / 100) + '%';
 const BLANK = {year:'2025-26', region:'', spa:'', turnover:'', otherBiz:'', expMethod:'',
   expTotalOnly:'', goods:'', subcon:'', wages:'', travel:'', premisesExp:'', repairs:'', office:'', advertising:'', interest:'', legal:'', equipment:'', other:'', carCA:'',
   hasCar:'', carMiles:'', bikeMiles:'', hasHome:'', home1:'', home2:'', home3:'', hasPrem:'', premCosts:'', premPeople:1, premMonths:'',
-  hasJob:'', employment:'', pensionInc:'', paye:'', hasCIS:'', cis:'', hasPension:'', pensionNet:'', hasGift:'', giftAid:'', voluntaryC2:'', hasPOA:'', poaMade:'', hasLossBF:'', lossBF:'', c4LossBF:'', lossUse:'carry', hasSav:'', savings:'', dividends:'', slPlan:'', pgl:'', slPAYE:'', hasCB:'', cbChildren:'', cbAmount:'', cbHigher:'', mtdChecks:{}, step:0};
+  hasJob:'', employment:'', benefits:'', paye:'', hasPenInc:'', pensionInc:'', pensionTax:'', hasCIS:'', cis:'', hasPension:'', pensionNet:'', hasGift:'', giftAid:'', voluntaryC2:'', hasPOA:'', poaMade:'', hasLossBF:'', lossBF:'', c4LossBF:'', lossUse:'carry', hasSav:'', savings:'', dividends:'', slPlan:'', pgl:'', slPAYE:'', hasCB:'', cbChildren:'', cbAmount:'', cbHigher:'', mtdChecks:{}, step:0};
 let state;
 try { state = JSON.parse(localStorage.getItem(KEY)); } catch (e) {}
 state = Object.assign({}, BLANK, state || {});
 if (!C.YEARS[state.year]) state.year = '2025-26';
+if (state.pensionInc !== '' && !state.hasPenInc) state.hasPenInc = 'yes';
 const save = () => { try { localStorage.setItem(KEY, JSON.stringify(state)); } catch (e) {} };
 
 /* What the engine sees: anything behind a "No" answer is ignored */
@@ -296,7 +297,7 @@ function effective() {
   const s = Object.assign({}, state);
   const off = (flag, keys) => { if (s[flag] !== 'yes') keys.forEach(k => s[k] = 0); };
   off('hasCar', ['carMiles', 'bikeMiles']); off('hasHome', ['home1', 'home2', 'home3']); off('hasPrem', ['premCosts', 'premMonths']);
-  off('hasJob', ['employment', 'pensionInc', 'paye']); off('hasCIS', ['cis']); off('hasPension', ['pensionNet']); off('hasGift', ['giftAid']); off('hasPOA', ['poaMade']); off('hasLossBF', ['lossBF', 'c4LossBF']); off('hasSav', ['savings', 'dividends']); off('hasCB', ['cbChildren', 'cbAmount']);
+  off('hasJob', ['employment', 'benefits', 'paye']); off('hasPenInc', ['pensionInc', 'pensionTax']); off('hasCIS', ['cis']); off('hasPension', ['pensionNet']); off('hasGift', ['giftAid']); off('hasPOA', ['poaMade']); off('hasLossBF', ['lossBF', 'c4LossBF']); off('hasSav', ['savings', 'dividends']); off('hasCB', ['cbChildren', 'cbAmount']);
   s.pgl = state.pgl === 'yes'; s.hasCB = state.hasCB === 'yes'; s.cbHigher = state.cbHigher === 'yes';
   s.spa = state.spa === 'yes'; s.voluntaryC2 = state.voluntaryC2 === 'yes';
   s.region = state.region || 'ruk';
@@ -306,6 +307,7 @@ function effective() {
 
 /* ---------- illustrations (flat shapes, one light from the top left) ---------- */
 const ART = {
+ job:`<svg viewBox="0 0 120 120" aria-hidden="true"><ellipse cx="60" cy="110" rx="46" ry="6" fill="#170800" opacity=".15"/><path d="M44 34v-8a6 6 0 0 1 6-6h20a6 6 0 0 1 6 6v8" fill="none" stroke="#170800" stroke-width="7"/><rect x="14" y="32" width="92" height="68" rx="12" fill="#170800"/><rect x="14" y="32" width="92" height="28" rx="12" fill="#2d2520"/><rect x="50" y="52" width="20" height="14" rx="4" fill="#ffc21a"/><rect x="62" y="70" width="50" height="36" rx="5" fill="#fff" transform="rotate(-8 87 88)"/><text x="86" y="93" text-anchor="middle" font-size="14" font-weight="800" fill="#170800" transform="rotate(-8 87 88)">P60</text></svg>`,
  loans:`<svg viewBox="0 0 120 120" aria-hidden="true"><ellipse cx="60" cy="108" rx="44" ry="6" fill="#170800" opacity=".15"/><path d="M30 56v22c0 8 14 16 30 16s30-8 30-16V56z" fill="#2d2520"/><path d="M60 22l52 24-52 24L8 46z" fill="#170800"/><path d="M60 26l44 20-44 20L16 46z" fill="#3a302a"/><path d="M98 50v26" stroke="#ffc21a" stroke-width="4"/><circle cx="98" cy="80" r="6" fill="#ffc21a"/><rect x="52" y="40" width="16" height="8" rx="4" fill="#ffc21a"/></svg>`,
  year:`<svg viewBox="0 0 120 120" aria-hidden="true"><ellipse cx="62" cy="110" rx="44" ry="6" fill="#170800" opacity=".15"/><rect x="16" y="22" width="88" height="82" rx="12" fill="#fff"/><path d="M16 34a12 12 0 0 1 12-12h64a12 12 0 0 1 12 12v8H16z" fill="#170800"/><rect x="34" y="14" width="8" height="18" rx="4" fill="#170800"/><rect x="78" y="14" width="8" height="18" rx="4" fill="#170800"/>${[0,1,2,3].map(c=>[0,1,2].map(r=>`<rect x="${26+c*18}" y="${52+r*16}" width="12" height="10" rx="3" fill="${c===2&&r===1?'#170800':'#f0e6dc'}"/>`).join('')).join('')}</svg>`,
  income:`<svg viewBox="0 0 120 120" aria-hidden="true"><ellipse cx="60" cy="110" rx="46" ry="6" fill="#170800" opacity=".15"/><rect x="40" y="18" width="70" height="40" rx="6" fill="#170800" transform="rotate(-12 75 38)"/><circle cx="76" cy="36" r="10" fill="#ffe3a3" transform="rotate(-12 75 38)"/>${[0,1,2,3,4].map(i=>`<ellipse cx="44" cy="${100-i*11}" rx="28" ry="9" fill="#ffc21a"/><path d="M16 ${100-i*11}v-4a28 9 0 0 0 56 0v4" fill="#e0a000"/>`).join('')}<ellipse cx="44" cy="52" rx="28" ry="9" fill="#ffd95c"/><text x="44" y="57" text-anchor="middle" font-size="13" font-weight="800" fill="#170800" font-family="Geist,sans-serif">£</text></svg>`,
@@ -341,7 +343,11 @@ const TIPS = {
  hasCar:['Mileage','Instead of real running costs, claim 45p a mile for the first 10,000 business miles in a car or van and 25p after that, or 24p a mile on a motorcycle. It covers fuel, insurance, servicing, repairs and road tax. Once you use it for a vehicle, keep using it for that vehicle.'],
  hasHome:['Working from home','A flat amount for each month you worked at least 25 hours at home: £10 for 25 to 50 hours, £18 for 51 to 100 and £26 for 101 or more. Claim phone and internet separately.'],
  hasPrem:['Living at your business premises','For guest houses, B&Bs and care homes that are also your home. Enter all the running costs, and a flat amount for private use is taken off: £350 a month for 1 person, £500 for 2, £650 for 3 or more.'],
- hasJob:['Job or pension','Pay from a job or a pension uses up your Personal Allowance and lower tax bands first. It has no Class 4 National Insurance on it. Use the figures from your P60.'],
+ hasJob:['Pay from a job (PAYE)','Pay from employment uses up your Personal Allowance and lower tax bands first, so your business profit sits on top of it. It has Class 1 National Insurance taken off at work, which doesn’t change your Class 4. If you had more than one job in the year, add up the figures from each P60 or P45.'],
+ benefits:['Taxable benefits','Benefits from your employer such as a company car, fuel or private medical insurance. They are on your P11D. Leave blank if your employer taxed them through your pay (payrolled benefits), as they are already in your P60 pay.'],
+ paye:['Tax taken off your pay','The UK tax figure on your P60, or on your P45 if you left. HMRC sets it against your total bill. If it is more than the tax due, the difference is used to reduce what you owe or repaid to you.'],
+ hasPenInc:['Pension income','Private, workplace or State Pension paid to you in the year. It is taxed like pay but has no National Insurance. The State Pension is paid without tax taken off, so its tax is collected through your other income or your return.'],
+ pensionTax:['Tax taken off your pension','From the P60 your pension provider sends you. Leave blank for the State Pension, which has no tax taken off.'],
  hasCIS:['CIS deductions','If you are a construction subcontractor, contractors take 20% or 30% off your payments. That tax counts towards your bill. Enter your takings before these deductions.'],
  hasPension:['Pension payments','What you paid into a personal or stakeholder pension. Your provider adds basic rate relief, and the gross amount widens your basic rate band, which saves tax if you pay higher rate.'],
  hasGift:['Gift Aid','Donations to charity under Gift Aid widen your basic rate band by the grossed-up amount, which helps higher rate payers.'],
@@ -396,9 +402,13 @@ const STEPS = [
    ${yesNo('hasCar','Did you drive for the business?', `<div class="grid">${moneyField('carMiles','Car or van',{unit:'miles'})}${moneyField('bikeMiles','Motorcycle',{unit:'miles'})}</div><div id="carNote"></div>`, 'In your own car, van or motorcycle, claiming by the mile.')}
    ${yesNo('hasHome','Did you work from home?', `<p class="hint" style="margin:0 0 12px">How many months did you work each number of hours at home? Months under 25 hours don't count.</p><div class="grid">${moneyField('home1','25 to 50 hours',{unit:'months'})}${moneyField('home2','51 to 100 hours',{unit:'months'})}${moneyField('home3','101 hours or more',{unit:'months'})}</div><div id="homeNote"></div>`, 'At least 25 hours a month on the business at home.')}
    ${yesNo('hasPrem','Do you live at your business premises?', `<div class="grid">${moneyField('premCosts','All premises running costs',{hint:'Including your personal share. Not also under rent and rates.'})}<div class="f"><label for="premPeople">People living there</label><div class="box"><select id="premPeople" data-k="premPeople">${[[1,'1 person'],[2,'2 people'],[3,'3 or more']].map(o => `<option value="${o[0]}"${Number(state.premPeople) === o[0] ? ' selected' : ''}>${o[1]}</option>`).join('')}</select></div></div>${moneyField('premMonths','Months you lived there',{unit:'months'})}</div><div id="premNote"></div>`, 'Such as a guest house, B&B or care home.')}`},
+ {name:'Job & pension', art:'job', title:() => 'Did you have a job or a pension?', lead:() => 'Pay taxed through PAYE shares your tax bands with your business, and the tax already taken off counts towards your bill.',
+  valid:() => state.hasJob && state.hasPenInc, body:() => `
+   ${yesNo('hasJob','Did you have a job taxed through PAYE?', `<div class="grid">${moneyField('employment','Pay from your P60, before tax',{hint:'Add up the P60s or P45s from every job in the year'})}${moneyField('paye','Tax taken off your pay',{pence:true,hint:'The UK tax figure on your P60'})}${moneyField('benefits','Taxable benefits from your P11D',{hint:'Company car, medical insurance. Leave blank if none.'})}</div>`, 'As an employee, alongside being self-employed.')}
+   ${yesNo('hasPenInc','Did you get a pension?', `<div class="grid">${moneyField('pensionInc','Pension income, before tax',{hint:'Private, workplace or State Pension'})}${moneyField('pensionTax','Tax taken off your pension',{pence:true,hint:'From the pension P60. Blank for State Pension.'})}</div>`)}
+`},
  {name:'Other income', art:'other', title:() => 'Any other income or tax paid?', lead:() => 'This decides which tax bands your profit falls into.',
-  valid:() => state.hasJob && state.hasCIS && state.hasSav, body:() => `
-   ${yesNo('hasJob','Did you also have a job or a pension?', `<div class="grid">${moneyField('employment','Pay from a job, before tax',{hint:'From your P60. Leave blank if none.'})}${moneyField('pensionInc','Pension income, before tax',{hint:'Private, workplace or State Pension'})}${moneyField('paye','Total tax taken off',{pence:true,hint:'From your P60s'})}</div>`)}
+  valid:() => state.hasCIS && state.hasSav, body:() => `
    ${yesNo('hasCIS','Did contractors take CIS tax off your payments?', `<div class="grid">${moneyField('cis','Total CIS deducted',{pence:true,hint:'From your CIS statements'})}</div>`)}
    ${yesNo('hasSav','Did you get savings interest or dividends?', `<div class="grid">${moneyField('savings','Savings interest',{hint:'From banks and building societies, not ISAs'})}${moneyField('dividends','Dividends',{hint:'From shares and your own company, not ISAs'})}</div>`, 'Leave out anything in an ISA, which is tax-free.')}`},
  {name:'Loans & benefits', art:'loans', title:() => 'Student loans and Child Benefit', lead:() => 'Both can be collected through your tax return, so they belong in the bill.',
@@ -433,6 +443,27 @@ function resultHead(r) {
    <p class="paynow">${r.repayment ? `HMRC should repay you <b>${m2(r.repayment)}</b>.` : `Pay <b>${m2(r.januaryTotal)}</b> by ${Y.deadline}${r.poa ? `, then <b>${m2(r.poa)}</b> by ${Y.poa2}` : ''}.`}</p>
    ${r.totalIncome ? `<div class="split" aria-hidden="true">${parts.map(p => `<div style="width:${p[1] / tot * 100}%;background:${p[2]}"></div>`).join('')}</div><div class="legend">${parts.map(p => `<span><i style="background:${p[2]}"></i>${p[0]} ${money(p[1])}</span>`).join('')}</div>` : ''}</div></div>`;
 }
+function payeCard(r) {
+  if (!r.employment) return '';
+  const what = r.jobPay && r.pensionInc ? 'job and pension' : r.jobPay ? 'job' : 'pension';
+  const d = r.payeDiff, net = r.owedForYear, who = r.jobPay && r.pensionTax ? 'employer and pension provider' : r.jobPay ? 'employer' : 'pension provider';
+  let t = row(`Tax due on your ${what} income on its own`, m2(r.payeDueAlone)) + row('Tax taken off through PAYE', m2(r.paye));
+  t += row(d > 0.004 ? 'Overpaid through PAYE' : d < -0.004 ? 'Underpaid through PAYE' : 'PAYE was right', m2(Math.abs(d)), 'sum');
+  t += row('Tax, NI and loans on everything else', m2(r.restDue)) + (r.cis ? row('Less CIS deductions', m2(-r.cis)) : '');
+  t += row(net < 0 ? 'Overall, HMRC owes you' : 'Overall, you owe', m2(Math.abs(net)), 'big');
+  let msg = '';
+  if (d > 0.004) {
+    msg = net < 0
+      ? `Your ${who} took off ${m2(d)} more than the tax due on that income${r.restDue > 0.004 ? `. After covering the ${m2(r.restDue)} due on your other income, ${m2(-net)} is left over` : ''}. Claim it by filing your return: HMRC usually repays within a few weeks of filing online, or you can ask for it to go towards next year's payments on account.`
+      : `Your ${who} took off ${m2(d)} more than the tax due on that income. You don't get it back separately: it comes off the ${m2(r.restDue)} due on your business and other income, so you pay ${m2(net)} instead.`;
+    msg += ' Common reasons are an emergency tax code, starting or leaving a job part way through the year, or a code that didn\'t allow for your full Personal Allowance.';
+  } else if (d < -0.004) {
+    msg = `PAYE took off ${m2(-d)} less than the tax due on your ${what} income on its own, so that is collected through your return. Common reasons are a second job, a pension with no tax taken off (such as the State Pension), or the wrong tax code.`;
+    if (net > 0 && net < 3000) msg += ` Because you owe less than £3,000 and have a PAYE income, you can ask HMRC to collect it through next year's tax code instead, if you file online by 30 December.`;
+  } else msg = 'PAYE took off the right tax for that income, so what you owe comes from your business and other income.';
+  if (r.jobPay && r.class4) msg += ' Class 1 National Insurance taken off at work is separate and doesn\'t reduce your Class 4.';
+  return `<div class="card"><h2>Your PAYE position</h2><p class="hint">How the tax already taken off your ${what} counts towards your bill.</p><table><tbody>${t}</tbody></table><div class="note">${msg}</div></div>`;
+}
 function resultBody(r) {
   const Y = r.year, scot = state.region === 'scot';
   const max = Math.max(60000, Math.ceil(r.totalIncome * 1.2 / 10000) * 10000);
@@ -444,7 +475,8 @@ function resultBody(r) {
 
   let t = row('Business income', money(r.income)) + row(r.useAllowance ? 'Less trading allowance' : 'Less allowable expenses', money(-r.totalExpenses)) + row(r.loss ? 'Loss from self-employment' : 'Profit from self-employment', money(r.profit), 'sum');
   if (r.lossBFUsed) t += row('Less losses brought forward', money(-r.lossBFUsed)) + row('Profit after losses', money(r.taxableProfit), 'sum');
-  if (r.jobPay) t += row('Pay from employment', money(r.jobPay));
+  if (r.jobCash) t += row('Pay from employment', money(r.jobCash));
+  if (r.benefits) t += row('Taxable benefits (P11D)', money(r.benefits));
   if (r.pensionInc) t += row('Pension income', money(r.pensionInc));
   if (r.sidewaysRelief) t += row('Less loss set against other income', money(-r.sidewaysRelief));
   if (r.savings) t += row('Savings interest', money(r.savings));
@@ -488,7 +520,8 @@ function resultBody(r) {
     if (r.slPAYE) t += row('Less repaid through your pay', m2(-Math.min(r.slPAYE, r.sl + r.pgl)), 'ind');
   }
   t += row('Total tax, NI and loans due', m2(r.taxAndNI + r.loansDue), 'sum');
-  if (r.paye) t += row('Less tax deducted through PAYE', m2(-r.paye));
+  if (r.jobTax) t += row('Less tax taken off your pay (PAYE)', m2(-r.jobTax));
+  if (r.pensionTax) t += row('Less tax taken off your pension', m2(-r.pensionTax));
   if (r.cis) t += row('Less CIS deductions', m2(-r.cis));
   t += row(r.owedForYear < 0 ? 'Overpaid for this year' : 'Owed for this year', m2(r.owedForYear), 'big');
 
@@ -516,6 +549,7 @@ function resultBody(r) {
   <div class="cols"><div>
    ${r.loss || r.lossCF || r.c4LossCF ? lossCard(r) : ''}
    ${r.mtd ? `<div class="card mtdcard"><h2>Making Tax Digital applies to you</h2><p style="margin-top:6px">Your qualifying income of <b>${money(r.income)}</b> for ${Y.label} is over £${r.mtd.threshold.toLocaleString('en-GB')}, so you need to keep digital records and send quarterly updates from <b>6 April ${r.mtd.start}</b>.</p><button type="button" class="btn go" id="openMtd">See your sign-up plan and checklist</button></div>` : ''}
+   ${payeCard(r)}
    <div class="card"><h2>What to pay and when</h2><ul class="pay">${pay}</ul>
     ${r.poa ? `<p class="hint" style="margin-top:12px">Payments on account are advance payments towards next year, each half of ${m2(r.relevant)}. ${tb('poa')}</p>` : `<p class="hint" style="margin-top:12px">No payments on account needed for next year.</p>`}</div>
    ${notes.length ? `<div class="card"><h2>Worth knowing</h2>${notes.map(n => `<div class="note">${esc(n)}</div>`).join('')}</div>` : ''}
@@ -668,7 +702,8 @@ function boxesCard(r) {
   const other = [];
   if (r.box36) other.push(['Box 36', 'Tick: paying Class 2 voluntarily']);
   if (r.box37) other.push(['Box 37', 'Tick: exempt from Class 4 (over State Pension age)']);
-  if (r.jobPay || r.pensionInc) other.push(['Employment and pensions', `Pay ${money(r.jobPay)}, pensions ${money(r.pensionInc)}, tax taken off ${m2(r.paye)} (from your P60s)`]);
+  if (r.jobPay) other.push(['Employment page (SA102)', `Box 1 pay ${money(r.jobCash)}, box 2 UK tax taken off ${m2(r.jobTax)}${r.benefits ? `, benefits from your P11D ${money(r.benefits)} (boxes 9 to 16)` : ''}. One page for each job.`]);
+  if (r.pensionInc) other.push(['UK pensions', `Pension income ${money(r.pensionInc)}, tax taken off ${m2(r.pensionTax)}`]);
   if (r.savings) other.push(['UK interest', `Untaxed interest ${money(r.savings)}`]);
   if (r.dividends) other.push(['Dividends', `UK dividends ${money(r.dividends)}`]);
   if (r.pensionGross) other.push(['Pension payments', `Relief at source payments ${money(Math.round(r.pensionGross * 0.8))} (the amount you paid)`]);

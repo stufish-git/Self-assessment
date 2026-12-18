@@ -104,10 +104,14 @@
     r.class4Profit = gross - r.c4LossUsed;
 
     // Other income and reliefs
-    r.jobPay = pounds(s.employment);
+    r.jobCash = pounds(s.employment);
+    r.benefits = pounds(s.benefits);
+    r.jobPay = r.jobCash + r.benefits;
     r.pensionInc = pounds(s.pensionInc);
     r.employment = r.jobPay + r.pensionInc;
-    r.paye = pence(n(s.paye));
+    r.jobTax = pence(n(s.paye));
+    r.pensionTax = pence(n(s.pensionTax));
+    r.paye = pence(r.jobTax + r.pensionTax);
     r.cis = pence(n(s.cis));
     r.deducted = pence(r.paye + r.cis);
     r.pensionGross = pounds(n(s.pensionNet) / 0.8);
@@ -208,7 +212,7 @@
     r.belowSPT = !r.spa && r.class4Profit < Y.spt;
     // Job pay at or above the Class 1 Lower Earnings Limit already makes the year count for State Pension
     r.lel = 52 * Y.lelWeek;
-    r.class1Qualifies = r.jobPay >= r.lel;
+    r.class1Qualifies = r.jobCash >= r.lel;
     r.c2Optional = r.belowSPT && !r.class1Qualifies;
     r.class2 = (r.c2Optional && s.voluntaryC2) ? pence(52 * Y.c2week) : 0;
     r.class2Credited = !r.spa && r.class4Profit >= Y.spt;
@@ -235,6 +239,13 @@
     r.balancing = pence(r.owedForYear - r.poaMade);
     r.januaryTotal = pence(Math.max(0, r.balancing) + r.poa);
     r.repayment = r.balancing < 0 ? -r.balancing : 0;
+    // PAYE position: tax due on job and pension income on their own, against what PAYE took off
+    if (r.employment && !s._inner) {
+      const alone = calculate({year: s.year, region: s.region, spa: s.spa, employment: s.employment, benefits: s.benefits, pensionInc: s.pensionInc, pensionNet: s.pensionNet, giftAid: s.giftAid, _inner: 1});
+      r.payeDueAlone = pence(alone.incomeTax);
+      r.payeDiff = pence(r.paye - r.payeDueAlone);   // > 0 overpaid through PAYE, < 0 underpaid
+      r.restDue = pence(r.taxAndNI + r.loansDue - r.payeDueAlone);
+    } else { r.payeDueAlone = 0; r.payeDiff = 0; r.restDue = pence(r.taxAndNI + r.loansDue); }
     r.takeHome = pence(Math.max(0, r.profit) + r.employment + r.savings + r.dividends - r.incomeTax - r.hicbc - r.class4 - r.class2 - r.sl - r.pgl);
     r.effectiveRate = r.totalIncome ? (r.incomeTax + r.hicbc + r.class4 + r.class2) / r.totalIncome : 0;
 
